@@ -9,6 +9,8 @@
 
 [Download APK](https://github.com/RenanEspinar/HomeCar/releases) · [Installation (English / Español)](docs/INSTALACION_ANDROID_AUTO.md) · [Report a problem](https://github.com/RenanEspinar/HomeCar/issues)
 
+[![Donate with Binance Pay](https://img.shields.io/badge/Donate-Binance%20Pay-F3BA2F?style=for-the-badge&logo=binance&logoColor=black)](DONATE.md)
+
 </div>
 
 ![HomeCar running on Android Auto](https://github.com/user-attachments/assets/27b401d4-e12e-415f-b5be-7581de3537c3)
