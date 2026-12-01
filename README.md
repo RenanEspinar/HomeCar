@@ -109,3 +109,5 @@ Maintained by **Renan Espinar**. HomeCar is derived from [Fermata Media Player b
 ## Support HomeCar
 
 HomeCar is free and open source. If you would like to support maintenance and compatibility testing, [optional donations via Binance Pay](DONATE.md) are available. Contributions, bug reports and testing are equally welcome.
+
+[![Donate with Binance Pay](https://img.shields.io/badge/Donate-Binance%20Pay-F3BA2F?style=for-the-badge&logo=binance&logoColor=black)](https://github.com/RenanEspinar/HomeCar/blob/main/DONATE.md)

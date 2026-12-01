@@ -1,5 +1,7 @@
 # Installing HomeCar on Android Auto / Instalación en Android Auto
 
+[![Donate with Binance Pay](https://img.shields.io/badge/Donate-Binance%20Pay-F3BA2F?style=for-the-badge&logo=binance&logoColor=black)](https://github.com/RenanEspinar/HomeCar/blob/main/DONATE.md)
+
 > **RC2 is a pre-release, not an officially approved Android Auto application.** Installer origin tricks may help on some devices but do not remove all Android Auto validation restrictions. Avoid rooting a primary phone solely for this app.
 
 ## Español — Instalación de HomeCar 1.0.0 RC2

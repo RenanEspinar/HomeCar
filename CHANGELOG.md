@@ -1,5 +1,7 @@
 # Changelog
 
+[![Donate with Binance Pay](https://img.shields.io/badge/Donate-Binance%20Pay-F3BA2F?style=for-the-badge&logo=binance&logoColor=black)](https://github.com/RenanEspinar/HomeCar/blob/main/DONATE.md)
+
 ## [1.0.0-rc.2] — Pre-release candidate (2026-10-31)
 
 **Source/build:** RC2 modifications and local validation, including successful `:fermata:bundleAutoDebug` and Bundletool-generated universal APK. Signed with the developer machine's **debug key**, not a long-term release key.
