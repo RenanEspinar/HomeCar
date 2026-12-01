@@ -103,3 +103,7 @@ Known investigations: [#1 Security](https://github.com/RenanEspinar/HomeCar/issu
 Maintained by **Renan Espinar**. HomeCar is derived from [Fermata Media Player by Andrey Pavlenko](https://github.com/AndreyPavlenko/Fermata). All inherited copyrights and author attributions remain applicable. Distributed under the [GNU General Public License v3.0](LICENSE). No affiliation or endorsement from Google, Android Auto, Home Assistant or Nabu Casa is implied.
 
 **Do not operate doors, gates, cameras, alarms or other potentially distracting controls while driving.** Configure and test while parked. HomeCar is not a certified automotive safety system.
+
+## Support HomeCar
+
+HomeCar is free and open source. If you would like to support maintenance and compatibility testing, [optional donations via Binance Pay](DONATE.md) are available. Contributions, bug reports and testing are equally welcome.
