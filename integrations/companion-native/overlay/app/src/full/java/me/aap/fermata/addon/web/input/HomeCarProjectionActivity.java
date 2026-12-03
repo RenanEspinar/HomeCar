@@ -66,6 +66,7 @@ public final class HomeCarProjectionActivity extends CarActivity {
     }
 
     private String origin(String url) {
+        if (url == null) return null;
         Uri u = Uri.parse(url);
         if (!"https".equals(u.getScheme()) || u.getHost() == null || u.getUserInfo() != null) return null;
         String host = u.getHost();

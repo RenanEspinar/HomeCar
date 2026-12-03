@@ -113,7 +113,7 @@ def main():
                     true
                 }
             }
-            preferenceScreen.addPreference(homeCar)
+            preferenceScreen?.addPreference(homeCar)
         }''')
     full="app/src/full/AndroidManifest.xml"
     patch(full,'        <meta-data android:name="io.sentry.auto-init" android:value="false" />',
@@ -181,7 +181,7 @@ def main():
     for path in touched:
         note(path)
     shutil.copytree(HERE/"overlay",dest,dirs_exist_ok=True)
-    java_dir=dest/APP/"java/me/aap/fermata/addon/web/input"
+    java_dir=dest/"app/src/full/java/me/aap/fermata/addon/web/input"
     shutil.copyfile(SOURCE/"java/me/aap/fermata/addon/web/input/PressTracker.java",java_dir/"PressTracker.java")
     raw=dest/APP/"res/raw"
     raw.mkdir(parents=True,exist_ok=True)

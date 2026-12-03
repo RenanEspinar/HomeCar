@@ -19,6 +19,7 @@ import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import io.homeassistant.companion.android.common.data.servers.ServerManager
 import java.util.function.Consumer
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -62,11 +63,15 @@ object HomeCarIntegration {
     @JvmStatic
     fun resolve(context: Context, callback: Consumer<String?>): Job = CoroutineScope(Dispatchers.Main.immediate).launch {
         val p = prefs(context)
-        val server = servers(context).getServer()
-        val raw = validatedUrl(p.getString("url", "").orEmpty())
-        val result = raw?.takeIf {
-            p.getBoolean("enabled", false) && server?.connection?.isRegistered == true &&
-                server.connection.isFrontendUrl(it)
+        val result = try {
+            val server = servers(context).getServer()
+            val raw = validatedUrl(p.getString("url", "").orEmpty())
+            if (server == null || !server.connection.isRegistered || !p.getBoolean("enabled", false)) null
+            else raw?.takeIf { server.connection.isFrontendUrl(it) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
         }
         callback.accept(result)
     }

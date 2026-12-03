@@ -1,3 +1,7 @@
+# Alpha 1 pilot (historical)
+
+**The current native architecture is documented in [NATIVE_INTEGRATION.md](NATIVE_INTEGRATION.md).** The new full Companion build is independent of this battery pilot.
+
 # HomeCar Companion integration — experimental alpha 1
 
 HomeCar is GPL-3.0. Upstream Home Assistant Android is Apache-2.0 and is referenced as a git submodule at e70fb31369d33a165907bb90a4541f75d0c0318b. Its LICENSE.md, contributor notices and third-party licenses remain with the upstream source. Do not redistribute upstream marks or use the official push service without independent review/configuration.
