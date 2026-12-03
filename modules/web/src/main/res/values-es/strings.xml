@@ -4,7 +4,6 @@
     <string name="force_dark_auto">Automático</string>
     <string name="force_dark_enabled">Activado</string>
     <string name="force_dark_disabled">Desactivado</string>
-    <string name="user_agent">Agente de usuario</string>
     <string name="user_agent_desktop">Agente de usuario de escritorio</string>
     <string name="desktop_version">Versión de escritorio</string>
     <string name="full_screen">Pantalla completa</string>
