@@ -56,6 +56,8 @@ public final class ControllerSurface extends LinearLayout implements DashboardIn
 		this.back = back;
 		if (browser == web) return;
 		browser = web;
+		browser.setFocusable(true);
+		browser.setFocusableInTouchMode(true);
 		config = new ControllerConfig(getContext());
 		dashboard = new DashboardDom(web, web.getAddon().getHomeUrl(), false);
 		rail = new LinearLayout(getContext());
@@ -113,15 +115,18 @@ public final class ControllerSurface extends LinearLayout implements DashboardIn
 		// Recreate the origin guard when the user changes the configured server.
 		dashboard.invalidate();
 		dashboard = new DashboardDom(browser, browser.getAddon().getHomeUrl(), false);
-		if (config.profile != Profile.LEGACY) dashboard.install();
+		if (config.profile != Profile.LEGACY) {
+			dashboard.install();
+			if (practice == null && !rail.hasFocus()) browser.requestFocus();
+		}
 	}
 	private void resetGesture() { presses.reset(); detents.reset(); armedButton = null; nativePress = null; }
 	private DashboardDom dom() { return practice != null ? practice : dashboard; }
 	private boolean eligible() {
-		if (!observing || !isShown() || !hasWindowFocus()) return false;
+		if (!observing || !isShown() || !isAttachedToWindow()) return false;
 		MainActivityDelegate d = MainActivityDelegate.get(getContext());
 		return d.getActiveMenu() == null && !d.getAppActivity().isInputActive() &&
-				(practice != null || !browser.hasFocus() || !browser.onCheckIsTextEditor()) &&
+				(practice != null || !browser.hasFocus() || !d.getAppActivity().isInputActive()) &&
 				(browser.getWebChromeClient() == null || !browser.getWebChromeClient().isFullScreen());
 	}
 	private void updateRail() {
@@ -225,7 +230,7 @@ public final class ControllerSurface extends LinearLayout implements DashboardIn
 		if (event.getAxisValue(axis) == 0) axis = MotionEvent.AXIS_HSCROLL;
 		float delta = event.getAxisValue(axis);
 		if (!wheel(profile, event.isFromSource(InputDevice.SOURCE_ROTARY_ENCODER),
-				event.isFromSource(InputDevice.SOURCE_MOUSE)) ||
+				event.isFromSource(InputDevice.SOURCE_MOUSE) || axis == MotionEvent.AXIS_VSCROLL) ||
 				(cal == null && (!dashboard.ready() || focusState() == Focus.NATIVE))) {
 			ControllerTrace.add(config, Kind.SCROLL, 0, 0, event.getSource(), event.getAction(), 0, axis,
 					Float.isFinite(delta) ? delta : 0, 0, Command.PASS, focusState(), false, "passed");
@@ -272,7 +277,7 @@ public final class ControllerSurface extends LinearLayout implements DashboardIn
 		} else {
 			target.move(command, result -> {
 				outcome(command, result, cal);
-				if ("edge".equals(result) && cal == null && !rail.hasFocus()) {
+				if ("edge".equals(result) && cal == null && config.rail() && !rail.hasFocus()) {
 					target.clear();
 					findViewById(R.id.homeCarBackButton).requestFocus();
 				}
