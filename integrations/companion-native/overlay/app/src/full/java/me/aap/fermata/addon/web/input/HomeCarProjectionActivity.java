@@ -43,16 +43,16 @@ public final class HomeCarProjectionActivity extends CarActivity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        root = new LinearLayout(getContext());
+        root = new LinearLayout(HomeCarProjectionActivity.this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(0xff0b1422);
-        status = new TextView(getContext());
+        status = new TextView(HomeCarProjectionActivity.this);
         status.setTextColor(Color.WHITE);
         status.setText("HomeCar experimental dashboard — parked testing only");
         status.setPadding(20,20,20,20);
         root.addView(status);
         setContentView(root);
-        gate = HomeCarIntegration.resolve(getContext(), url -> {
+        gate = HomeCarIntegration.resolve(HomeCarProjectionActivity.this, url -> {
             if (disposed) return;
             if (url == null) { status.setText("Configure an HTTPS dashboard in HomeCar phone settings."); return; }
             try {
@@ -77,7 +77,7 @@ public final class HomeCarProjectionActivity extends CarActivity {
     private boolean allowed(String url) { return origin != null && origin.equals(origin(url)); }
 
     private String readScript() throws Exception {
-        try (InputStream in = getContext().getResources().openRawResource(R.raw.homecar_controller);
+        try (InputStream in = HomeCarProjectionActivity.this.getResources().openRawResource(R.raw.homecar_controller);
              ByteArrayOutputStream bytes = new ByteArrayOutputStream()) {
             byte[] b = new byte[8192];
             int n;
@@ -89,7 +89,7 @@ public final class HomeCarProjectionActivity extends CarActivity {
     @SuppressLint("SetJavaScriptEnabled")
     private void createWeb(String url) {
         if (!allowed(url)) return;
-        web = new WebView(getContext());
+        web = new WebView(HomeCarProjectionActivity.this);
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
         web.getSettings().setAllowFileAccess(false);
@@ -133,10 +133,10 @@ public final class HomeCarProjectionActivity extends CarActivity {
 
     private boolean route(KeyEvent event) {
         if (disposed || event.getAction() == KeyEvent.ACTION_MULTIPLE) return false;
-        Command c = InputPolicy.key(HomeCarIntegration.profile(getContext()),event.getKeyCode(),event.isShiftPressed());
+        Command c = InputPolicy.key(HomeCarIntegration.profile(HomeCarProjectionActivity.this),event.getKeyCode(),event.isShiftPressed());
         if (c == Command.PASS) return false;
         boolean release = event.getAction() == KeyEvent.ACTION_UP;
-        if (HomeCarIntegration.diagnostics(getContext())) HomeCarDiagnostics.key(event,c,true);
+        if (HomeCarIntegration.diagnostics(HomeCarProjectionActivity.this)) HomeCarDiagnostics.key(event,c,true);
         if (c == Command.BACK) {
             if (!release && event.getRepeatCount()==0 && !event.isCanceled()) back();
             return true;
