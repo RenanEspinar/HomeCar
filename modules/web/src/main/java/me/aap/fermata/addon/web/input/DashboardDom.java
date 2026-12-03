@@ -54,10 +54,11 @@ final class DashboardDom {
 			if (page == generation) ready = "true".equals(result);
 		});
 	}
-	void disableWheel() {
+	void configureWheel(boolean enabled, boolean diagnostics) {
 		view.evaluateJavascript("(" + guard + ") && window.homeCarController && " +
-				"window.homeCarController.setWheelEnabled(false,false)", null);
+				"window.homeCarController.setWheelEnabled(" + enabled + "," + diagnostics + ")", null);
 	}
+	void disableWheel() { configureWheel(false, false); }
 	void invalidate() { generation++; targetRevision++; ready = false; }
 	boolean ready() { return ready; }
 	void clear() {
