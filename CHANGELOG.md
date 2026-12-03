@@ -7,6 +7,8 @@
 - Added profile-based rotary and D-pad routing, control-level focus in open Shadow DOM, selectable confirmation and a native navigation row.
 - Added phone-side parked calibration with an isolated practice page and opt-in, bounded diagnostic export.
 - Corrected projected current-focus lookup and the inherited key-up fallback. Recognized dashboard input has a single owner before Fermata's cursor.
+- Added controller instructions for all eight locales in the WebView module.
+- Replaced an inherited API 34-only call in WebView previous/next navigation with formatting supported on the app’s minimum Android version.
 - Beta builds can be installed alongside RC2. See the [parked tester guide](docs/rc3/BETA.md), [architecture audit](docs/rc3/ARCHITECTURE.md), [build instructions](docs/rc3/BUILD.md) and [validation matrix](docs/rc3/VALIDATION.md). Vehicle acceptance remains open.
 
 ## [1.0.0-rc.2] — Pre-release candidate (2026-10-31)

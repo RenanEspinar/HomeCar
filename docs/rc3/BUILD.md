@@ -66,3 +66,12 @@ cd "$ANDROID_HOME/extras/google/auto"
 ```
 
 In the DHU console use `dpad rotate right`, `dpad rotate left`, `dpad left`, `dpad right`, `dpad up`, `dpad down`, `dpad click` and `dpad back`. Compare what the host does to the beta's exported events. The commands belong to the DHU console. AAOS's `cmd car_service inject-rotary` is for an installed Automotive OS system and exercises a different input architecture. See the [official DHU instructions](https://developer.android.com/training/cars/testing/dhu).
+
+To reproduce the two supplementary Lint comparisons in the test report, run each command separately from the repository root. Gradle replaces its previous report. Copy `fermata/build/reports/lint-results-autoDebug.xml` before starting the next run if you want to compare files.
+
+```bash
+bash gradlew -I tests/controller/lint-focused.init.gradle -PAPP_ID_SFX=.controllerbeta :fermata:lintAutoDebug
+bash gradlew -I tests/controller/lint-extended.init.gradle -PAPP_ID_SFX=.controllerbeta :fermata:lintAutoDebug
+```
+
+The focused check requests 15 rule IDs. The extended run omits the two costly effect-analysis rules only for that invocation. Running without an init script uses the repository's full Lint configuration.

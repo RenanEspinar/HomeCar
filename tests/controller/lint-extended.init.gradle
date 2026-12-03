@@ -1,0 +1,9 @@
+gradle.beforeProject { p ->
+    ['com.android.application','com.android.library','com.android.dynamic-feature'].each { plugin ->
+        p.pluginManager.withPlugin(plugin) {
+            p.androidComponents.finalizeDsl { dsl ->
+                dsl.lint.disable.addAll(['ThreadConstraint', 'BlockingMethod'])
+            }
+        }
+    }
+}
