@@ -52,7 +52,7 @@ jobs:
         working-directory: ${{ runner.temp }}/homecar-native
         run: |
           chmod +x gradlew
-          env -u CI ./gradlew :app:assembleFullDebug :app:testFullDebugUnitTest --tests 'me.aap.fermata.addon.web.input.HomeCarInputTest' -PnoLeakCanary=true --no-daemon --stacktrace
+          env -u CI ./gradlew :app:assembleFullDebug :app:testFullDebugUnitTest --tests 'me.aap.fermata.addon.web.input.HomeCarInputTest' --no-daemon --stacktrace
 
       - name: Verify APK package and signature
         shell: bash
