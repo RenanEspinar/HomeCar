@@ -331,7 +331,10 @@ public final class ControllerSurface extends LinearLayout implements DashboardIn
 		if (sheet == null) {
 			resetGesture();
 			dashboard.clear();
-			sheet = new LinearLayout(getContext());
+			sheet = new LinearLayout(getContext()) {
+				// Practice measures the controller. Touch cannot complete this exercise.
+				@Override public boolean onInterceptTouchEvent(MotionEvent event) { return true; }
+			};
 			sheet.setOrientation(VERTICAL);
 			sheet.setBackgroundColor(0xff172334);
 			sheet.setClickable(true);
@@ -341,7 +344,6 @@ public final class ControllerSurface extends LinearLayout implements DashboardIn
 			prompt.setTextSize(20);
 			sheet.addView(prompt);
 			sample = new WebView(getContext());
-			sample.setOnTouchListener((v, e) -> true);
 			sample.getSettings().setJavaScriptEnabled(true);
 			sample.getSettings().setAllowFileAccess(false);
 			sample.getSettings().setAllowContentAccess(false);
