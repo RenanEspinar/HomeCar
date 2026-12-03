@@ -18,7 +18,7 @@ final class ControllerConfig {
 		read();
 	}
 	void read() {
-		profile = readEnum(Profile.AUTOMATIC, prefs.getString("profile", ""));
+		profile = readEnum(Profile.LEGACY, prefs.getString("profile", ""));
 		strategy = readEnum(Strategy.DOM, prefs.getString("strategy", ""));
 		customKey = prefs.getInt("output", KeyEvent.KEYCODE_ENTER);
 		mapping.clear();
