@@ -1,52 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-
-    <!-- Dark circular field -->
-    <path
-        android:fillColor="#0B1622"
-        android:pathData="M54,4A50,50 0,1 1,53.9 4Z" />
-
-    <!-- Home / HA-inspired roof -->
-    <path
-        android:fillColor="#18A9E6"
-        android:pathData="M19,46 L54,17 L89,46 L84,52 L54,28 L24,52 Z" />
-
-    <!-- Connected-home nodes -->
-    <path
-        android:fillColor="#18A9E6"
-        android:pathData="M50,31 h8 v8 h-8 z M34,43 h7 v7 h-7 z M67,43 h7 v7 h-7 z" />
-
-    <path
-        android:strokeColor="#18A9E6"
-        android:strokeWidth="4"
-        android:strokeLineCap="round"
-        android:fillColor="@android:color/transparent"
-        android:pathData="M54,35 L37.5,46.5 M54,35 L70.5,46.5 M54,35 L54,58" />
-
-    <!-- Car roof -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M31,65 L38,54 Q40,51 44,51 H65 Q69,51 71,54 L78,65 Z" />
-
-    <!-- Car body -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M25,65 Q22,65 22,69 V80 Q22,84 26,84 H82 Q86,84 86,80 V69 Q86,65 82,65 Z" />
-
-    <!-- Windows -->
-    <path
-        android:fillColor="#0B1622"
-        android:pathData="M41,56 H52 V64 H35 Z M56,56 H66 L73,64 H56 Z" />
-
-    <!-- Wheels -->
-    <path
-        android:fillColor="#18A9E6"
-        android:pathData="M29,82 A7,7 0,1 0,43 82 A7,7 0,1 0,29 82" />
-    <path
-        android:fillColor="#18A9E6"
-        android:pathData="M65,82 A7,7 0,1 0,79 82 A7,7 0,1 0,65 82" />
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M29,5 H79 Q103,5 103,29 V79 Q103,103 79,103 H29 Q5,103 5,79 V29 Q5,5 29,5 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:startX="8" android:startY="7" android:endX="96" android:endY="104"
+                android:startColor="#173354" android:centerColor="#0B1422" android:endColor="#07101D" android:type="linear"/>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M25,56 L54,28 L83,56 M32,50 L32,69 M76,50 L76,69"
+        android:strokeColor="#F0F5FC" android:strokeWidth="6"
+        android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
+    <path android:pathData="M54,47 V65 M43,57 L54,65 L65,57 M54,65 V69"
+        android:strokeColor="#0BC7F1" android:strokeWidth="3" android:strokeLineCap="round" android:fillColor="#00000000"/>
+    <path android:fillColor="#0BC7F1" android:pathData="M54,42 A4.5,4.5 0,1 1,53.99,42 Z M43,52.5 A4.5,4.5 0,1 1,42.99,52.5 Z M65,52.5 A4.5,4.5 0,1 1,64.99,52.5 Z"/>
+    <path android:pathData="M35,73 L41,65 Q44,62 48,62 H60 Q64,62 67,65 L73,73
+        Q81,75 81,82 V88 L75,88 V82 Q75,78 70,78 H38 Q33,78 33,82 V88 H27 V82 Q27,75 35,73 Z"
+        android:fillColor="#F0F5FC"/>
+    <path android:pathData="M43,67 Q45,65 48,65 H60 Q63,65 65,67 L69,73 H39 Z" android:fillColor="#0B1422"/>
+    <path android:fillColor="#F0F5FC" android:pathData="M33,80 Q39,81 44,84 Q38,85 34,83 Z M75,80 Q69,81 64,84 Q70,85 74,83 Z"/>
+    <path android:pathData="M27,103 C58,96 88,83 103,65 V80 Q103,96 91,101 Q80,105 68,103 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:startX="28" android:startY="104" android:endX="103" android:endY="68"
+                android:startColor="#07305C" android:endColor="#04B9F4" android:type="linear"/>
+        </aapt:attr>
+    </path>
 </vector>

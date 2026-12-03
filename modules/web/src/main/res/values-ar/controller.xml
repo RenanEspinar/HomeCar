@@ -1,0 +1,50 @@
+<resources>
+    <string name="controller_title">وحدة تحكم فعلية (تجريبية)</string>
+    <string name="controller_previous">السابق</string>
+    <string name="controller_next">التالي</string>
+    <string name="controller_select">اختيار</string>
+    <string name="controller_profile">الملف · %1$s</string>
+    <string name="controller_strategy">طريقة التأكيد · %1$s</string>
+    <string name="controller_output">مفتاح الإخراج · %1$s</string>
+    <string name="controller_rail">إظهار أزرار النظام للسابق والتالي والاختيار</string>
+    <string name="controller_calibrate">معايرة وحدة التحكم</string>
+    <string name="controller_parked">أوقف السيارة وافتح HomeCar في Android Auto. تظهر أثناء المعايرة شاشة تدريب منفصلة. تخطّ الأوامر التي لا ترسلها السيارة. تنتهي الجلسة بعد خمس دقائق.</string>
+    <string name="controller_start">السيارة متوقفة · بدء التدريب</string>
+    <string name="controller_skip">تخطّي هذا الإدخال</string>
+    <string name="controller_save">حفظ الملف المخصص</string>
+    <string name="controller_diagnostics">تسجيل بيانات تشخيص وحدة التحكم في الذاكرة</string>
+    <string name="controller_export">مراجعة تقرير التشخيص</string>
+    <string name="controller_share">مشاركة التقرير</string>
+    <string name="controller_duplicate">سبق تعيين هذا الإدخال. جرّب إدخالاً آخر أو تخطّ الخطوة على الهاتف.</string>
+    <string name="controller_received">تم استلام الإدخال.</string>
+    <string name="controller_test_move">انقل التركيز إلى Test B.</string>
+    <string name="controller_test_select">اختر Test B.</string>
+    <string name="controller_test_pass">تم اختيار Test B. احفظ الملف على الهاتف.</string>
+    <string name="controller_test_back">تم استلام أمر الرجوع أثناء التدريب.</string>
+    <string-array name="controller_steps">
+        <item>أدر مع عقارب الساعة.</item>
+        <item>أدر عكس عقارب الساعة.</item>
+        <item>ادفع نحو اليسار.</item>
+        <item>ادفع نحو اليمين.</item>
+        <item>اضغط ضغطة قصيرة على زر الاختيار.</item>
+        <item>اضغط ضغطة قصيرة على زر الرجوع.</item>
+    </string-array>
+    <string-array name="controller_profiles">
+        <item>تلقائي</item>
+        <item>BMW iDrive</item>
+        <item>وحدة تحكم دوارة من مرسيدس</item>
+        <item>وحدة تحكم دوارة عامة</item>
+        <item>لوحة اتجاهات قياسية</item>
+        <item>تعيين مخصص</item>
+        <item>التوافق مع الإصدارات السابقة</item>
+    </string-array>
+    <string-array name="controller_strategies">
+        <item>تفعيل عنصر DOM الذي يحمل التركيز</item>
+        <item>المفتاح الأصلي المستلم</item>
+        <item>DPAD_CENTER</item>
+        <item>ENTER</item>
+        <item>SPACE</item>
+        <item>ضغط مؤشر DOM ثم تحريره</item>
+        <item>مفتاح إخراج مخصص</item>
+    </string-array>
+</resources>

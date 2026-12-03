@@ -9,6 +9,8 @@ import android.graphics.Bitmap;
 import android.security.KeyChain;
 import android.webkit.ClientCertRequest;
 import android.webkit.WebView;
+import android.view.ViewParent;
+import me.aap.fermata.addon.web.input.ControllerSurface;
 import java.security.PrivateKey;
 import java.security.cert.X509Certificate;
 import android.net.Uri;
@@ -102,8 +104,17 @@ public class FermataWebClient extends WebViewClientCompat {
 		}, "HomeCar-KeyChain").start();
 	}
 
+	private static ControllerSurface controller(WebView view) {
+		for (ViewParent p = view.getParent(); p != null; p = p.getParent()) {
+			if (p instanceof ControllerSurface surface) return surface;
+		}
+		return null;
+	}
+
 	@Override
 	public void onPageStarted(WebView view, String url, Bitmap favicon) {
+		ControllerSurface surface = controller(view);
+		if (surface != null) surface.pageStarted();
 		if (loading != null) {
 			loading.accept(true);
 		} else {
@@ -128,6 +139,8 @@ public class FermataWebClient extends WebViewClientCompat {
 		super.onPageFinished(view, url);
 		v.hideKeyboard();
 		v.pageLoaded(url);
+		ControllerSurface surface = controller(v);
+		if (surface != null) surface.pageFinished();
 		f.onSuccess(a -> a.fireBroadcastEvent(FRAGMENT_CONTENT_CHANGED));
 	}
 
@@ -135,6 +148,12 @@ public class FermataWebClient extends WebViewClientCompat {
 	public boolean shouldOverrideUrlLoading(@NonNull WebView view,
 											@NonNull WebResourceRequest request) {
 		Uri target = request.getUrl();
+		if ("https://homecar.invalid/retry".equals(target.toString()) &&
+				WebBrowserAddon.ERROR_ASSET.equals(view.getUrl()) &&
+				view instanceof FermataWebView browser && browser.getAddon() != null) {
+			browser.loadUrl(browser.getAddon().getHomeUrl());
+			return true;
+		}
 		String scheme = target.getScheme();
 
 		if ((scheme == null)
@@ -184,5 +203,12 @@ public class FermataWebClient extends WebViewClientCompat {
 		}
 
 		super.onReceivedError(view, request, error);
+		if (request.isForMainFrame() && view.getClass() == FermataWebView.class &&
+				("https".equals(request.getUrl().getScheme()) || "http".equals(request.getUrl().getScheme()))) {
+			view.post(() -> {
+				String current = view.getUrl();
+				if (request.getUrl().toString().equals(current)) view.loadUrl(WebBrowserAddon.ERROR_ASSET);
+			});
+		}
 	}
 }

@@ -17,9 +17,12 @@
 
 HomeCar displays a configurable Home Assistant dashboard in a dedicated Android Auto interface. It is a community project based on the open-source Fermata Media Player codebase.
 
-> **Current candidate: v1.0.0-rc.2 (pre-release).** This is not a final, universally compatible 1.0.0. Android Auto acceptance varies by Android version, head unit and installation method. The RC2 APK is **debug-signed for testing**; later APKs signed with another key cannot be installed over it without uninstalling the old package.
+> **Development candidate: v1.0.0-rc.4.** The maintainer reported successful BMW iDrive and Mercedes COMAND profile tests in Android Auto DHU. RC4 changes the phone settings and first-run experience; it still needs an APK build, regression tests and parked tests in actual vehicles. The latest published release may differ.
 
 ## What HomeCar provides
+
+- First-run offline welcome screen; configure your own server on the phone.
+- Three public vehicle control choices: touchscreen, BMW iDrive and Mercedes-Benz COMAND. Rotation scrolls, tilt selects, press activates and BACK returns. Advanced diagnostics remain optional.
 
 - A dedicated Home Assistant WebView with configurable server URL (HTTPS domain or local HTTP address).
 - Persistent Home Assistant cookies, application preferences and navigation state, subject to Android WebView and OS lifecycle limits.
@@ -49,7 +52,7 @@ HomeCar displays a configurable Home Assistant dashboard in a dedicated Android 
 - [Shizuku (RikkaApps, official GitHub)](https://github.com/RikkaApps/Shizuku/releases)
 - [Step-by-step installation, debugging, and recovery guide](docs/INSTALACION_ANDROID_AUTO.md)
 
-## RC2 validation status
+## Historical RC2 validation status
 
 | Check | Status |
 | --- | --- |
@@ -63,7 +66,9 @@ HomeCar displays a configurable Home Assistant dashboard in a dedicated Android 
 | Compatibility across devices/Android Auto releases | **Not guaranteed**; several open issues |
 | Security audit and release signing | **Not complete** |
 
-See [RC2 release notes](CHANGELOG.md) and [test matrix](docs/PRUEBAS_RC2.md).
+**Controller development background (RC3):** [controller setup and calibration](docs/rc3/BETA.md) · [test results and vehicle matrix](docs/rc3/VALIDATION.md) · [build the isolated beta](docs/rc3/BUILD.md). OEM acceptance requires parked testing.
+
+See [RC4 candidate notes](docs/RC4_RELEASE.md), [RC2 release notes](CHANGELOG.md) and [test matrix](docs/PRUEBAS_RC2.md).
 
 ## How to build
 

@@ -1,0 +1,50 @@
+<resources>
+    <string name="controller_title">Controler fizic (experimental)</string>
+    <string name="controller_previous">Anterior</string>
+    <string name="controller_next">Următor</string>
+    <string name="controller_select">Selectează</string>
+    <string name="controller_profile">Profil · %1$s</string>
+    <string name="controller_strategy">Confirmare · %1$s</string>
+    <string name="controller_output">Tastă de ieșire · %1$s</string>
+    <string name="controller_rail">Afișează butoanele native Anterior, Următor și Selectează</string>
+    <string name="controller_calibrate">Calibrează controlerul</string>
+    <string name="controller_parked">Parchează vehiculul și deschide HomeCar în Android Auto. În timpul calibrării apare un ecran separat pentru exerciții. Sari peste comenzile pe care vehiculul nu le transmite. Sesiunea expiră după cinci minute.</string>
+    <string name="controller_start">Vehicul parcat · Începe exercițiul</string>
+    <string name="controller_skip">Sari peste această comandă</string>
+    <string name="controller_save">Salvează profilul personalizat</string>
+    <string name="controller_diagnostics">Înregistrează în memorie datele de diagnostic ale controlerului</string>
+    <string name="controller_export">Verifică raportul de diagnostic</string>
+    <string name="controller_share">Distribuie raportul</string>
+    <string name="controller_duplicate">Comandă deja atribuită. Încearcă alta sau sari peste pas de pe telefon.</string>
+    <string name="controller_received">Comandă primită.</string>
+    <string name="controller_test_move">Mută focalizarea pe Test B.</string>
+    <string name="controller_test_select">Selectează Test B.</string>
+    <string name="controller_test_pass">Test B selectat. Salvează pe telefon.</string>
+    <string name="controller_test_back">Comanda Înapoi a fost primită în timpul exercițiului.</string>
+    <string-array name="controller_steps">
+        <item>Rotește în sensul acelor de ceasornic.</item>
+        <item>Rotește în sens invers acelor de ceasornic.</item>
+        <item>Împinge spre stânga.</item>
+        <item>Împinge spre dreapta.</item>
+        <item>Apasă scurt pe Selectează.</item>
+        <item>Apasă scurt pe Înapoi.</item>
+    </string-array>
+    <string-array name="controller_profiles">
+        <item>Automat</item>
+        <item>BMW iDrive</item>
+        <item>Controler rotativ Mercedes</item>
+        <item>Controler rotativ generic</item>
+        <item>Panou direcțional standard</item>
+        <item>Mapare personalizată</item>
+        <item>Compatibilitate cu versiunile anterioare</item>
+    </string-array>
+    <string-array name="controller_strategies">
+        <item>Activează elementul DOM focalizat</item>
+        <item>Tasta nativă primită</item>
+        <item>DPAD_CENTER</item>
+        <item>ENTER</item>
+        <item>SPACE</item>
+        <item>Apăsare și eliberare a indicatorului DOM</item>
+        <item>Tastă de ieșire personalizată</item>
+    </string-array>
+</resources>

@@ -1,0 +1,10 @@
+gradle.beforeProject { p ->
+    ['com.android.application', 'com.android.library', 'com.android.dynamic-feature'].each { plugin ->
+        p.pluginManager.withPlugin(plugin) {
+            p.androidComponents.finalizeDsl { dsl ->
+                dsl.lint.checkOnly.clear()
+                dsl.lint.checkOnly.addAll(['NewApi','InlinedApi','WrongConstant','SetJavaScriptEnabled','JavascriptInterface','AddJavascriptInterface','MissingPermission','ClickableViewAccessibility','ContentDescription','MissingDefaultResource','HardcodedText','ResourceType','ViewConstructor','UnsafeImplicitIntentLaunch','WebViewClientOnReceivedSslError'])
+            }
+        }
+    }
+}

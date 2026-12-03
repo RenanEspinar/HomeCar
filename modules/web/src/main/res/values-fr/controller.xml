@@ -1,0 +1,50 @@
+<resources>
+    <string name="controller_title">Commande physique (expérimental)</string>
+    <string name="controller_previous">Précédent</string>
+    <string name="controller_next">Suivant</string>
+    <string name="controller_select">Sélectionner</string>
+    <string name="controller_profile">Profil · %1$s</string>
+    <string name="controller_strategy">Confirmation · %1$s</string>
+    <string name="controller_output">Touche de sortie · %1$s</string>
+    <string name="controller_rail">Afficher les boutons natifs Précédent, Suivant et Sélectionner</string>
+    <string name="controller_calibrate">Étalonner la commande</string>
+    <string name="controller_parked">Garez le véhicule et ouvrez HomeCar dans Android Auto. Un écran d’exercice indépendant apparaît pendant l’étalonnage. Ignorez les entrées que le véhicule ne transmet pas. La session expire après cinq minutes.</string>
+    <string name="controller_start">Véhicule stationné · Commencer</string>
+    <string name="controller_skip">Ignorer cette entrée</string>
+    <string name="controller_save">Enregistrer le profil personnalisé</string>
+    <string name="controller_diagnostics">Enregistrer le diagnostic en mémoire</string>
+    <string name="controller_export">Vérifier le rapport de diagnostic</string>
+    <string name="controller_share">Partager le rapport</string>
+    <string name="controller_duplicate">Entrée déjà attribuée. Essayez une autre entrée ou passez cette étape sur le téléphone.</string>
+    <string name="controller_received">Entrée reçue.</string>
+    <string name="controller_test_move">Déplacez le focus sur Test B.</string>
+    <string name="controller_test_select">Sélectionnez Test B.</string>
+    <string name="controller_test_pass">Test B sélectionné. Enregistrez sur le téléphone.</string>
+    <string name="controller_test_back">Retour reçu pendant l’exercice.</string>
+    <string-array name="controller_steps">
+        <item>Tournez dans le sens horaire.</item>
+        <item>Tournez dans le sens antihoraire.</item>
+        <item>Poussez vers la gauche.</item>
+        <item>Poussez vers la droite.</item>
+        <item>Appuyez brièvement sur Sélectionner.</item>
+        <item>Appuyez brièvement sur Retour.</item>
+    </string-array>
+    <string-array name="controller_profiles">
+        <item>Automatique</item>
+        <item>BMW iDrive</item>
+        <item>Molette Mercedes</item>
+        <item>Molette générique</item>
+        <item>Pavé directionnel standard</item>
+        <item>Affectation personnalisée</item>
+        <item>Compatibilité avec les versions antérieures</item>
+    </string-array>
+    <string-array name="controller_strategies">
+        <item>Activer l’élément DOM ciblé</item>
+        <item>Touche native reçue</item>
+        <item>DPAD_CENTER</item>
+        <item>ENTER</item>
+        <item>SPACE</item>
+        <item>Appui et relâchement du pointeur DOM</item>
+        <item>Touche de sortie personnalisée</item>
+    </string-array>
+</resources>

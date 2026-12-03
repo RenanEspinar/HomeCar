@@ -1,0 +1,37 @@
+<resources>
+    <string name="controller_title">Mando físico (experimental)</string>
+    <string name="controller_previous">Anterior</string>
+    <string name="controller_next">Siguiente</string>
+    <string name="controller_select">Seleccionar</string>
+    <string name="controller_profile">Perfil · %1$s</string>
+    <string name="controller_strategy">Confirmación · %1$s</string>
+    <string name="controller_output">Tecla de salida · %1$s</string>
+    <string name="controller_rail">Mostrar botones nativos Anterior, Siguiente y Seleccionar</string>
+    <string name="controller_calibrate">Calibrar mando</string>
+    <string name="controller_parked">Estaciona el vehículo y abre HomeCar en Android Auto. Durante la calibración verás una pantalla de práctica en el vehículo. Puedes omitir los eventos que el vehículo no entregue. La sesión dura cinco minutos.</string>
+    <string name="controller_start">Vehículo estacionado · Empezar</string>
+    <string name="controller_skip">Omitir esta entrada</string>
+    <string name="controller_save">Guardar perfil personalizado</string>
+    <string name="controller_diagnostics">Registrar diagnóstico del mando en memoria</string>
+    <string name="controller_export">Revisar informe de diagnóstico</string>
+    <string name="controller_share">Compartir informe</string>
+    <string name="controller_duplicate">Entrada ya asignada. Prueba otra o pulsa Omitir en el teléfono.</string>
+    <string name="controller_received">Entrada recibida.</string>
+    <string name="controller_test_move">Mueve el foco hasta Test B.</string>
+    <string name="controller_test_select">Selecciona Test B.</string>
+    <string name="controller_test_pass">Test B seleccionado. Guarda el perfil en el teléfono.</string>
+    <string name="controller_test_back">La pantalla de práctica recibió Atrás.</string>
+    <string-array name="controller_steps">
+        <item>Gira en sentido horario.</item><item>Gira en sentido antihorario.</item><item>Empuja hacia la izquierda.</item>
+        <item>Empuja hacia la derecha.</item><item>Pulsa brevemente Seleccionar.</item><item>Pulsa brevemente Atrás.</item>
+    </string-array>
+    <string-array name="controller_profiles">
+        <item>Automático</item><item>BMW iDrive</item><item>Mando giratorio Mercedes</item>
+        <item>Mando giratorio genérico</item><item>Cruceta estándar</item><item>Mapeo personalizado</item>
+        <item>Compatibilidad heredada</item>
+    </string-array>
+    <string-array name="controller_strategies">
+        <item>Activar control DOM enfocado</item><item>Tecla nativa recibida</item><item>DPAD_CENTER</item>
+        <item>ENTER</item><item>SPACE</item><item>Puntero DOM (presionar y soltar)</item><item>Tecla de salida personalizada</item>
+    </string-array>
+</resources>

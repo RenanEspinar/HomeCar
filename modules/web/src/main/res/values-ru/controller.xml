@@ -1,0 +1,50 @@
+<resources>
+    <string name="controller_title">Физический контроллер (экспериментально)</string>
+    <string name="controller_previous">Предыдущий</string>
+    <string name="controller_next">Следующий</string>
+    <string name="controller_select">Выбрать</string>
+    <string name="controller_profile">Профиль · %1$s</string>
+    <string name="controller_strategy">Подтверждение · %1$s</string>
+    <string name="controller_output">Выходная клавиша · %1$s</string>
+    <string name="controller_rail">Показывать системные кнопки перехода и выбора</string>
+    <string name="controller_calibrate">Калибровка контроллера</string>
+    <string name="controller_parked">Припаркуйте автомобиль и откройте HomeCar в Android Auto. Во время калибровки появится отдельный учебный экран. Пропускайте команды, которые автомобиль не передаёт. Сеанс завершится через пять минут.</string>
+    <string name="controller_start">Автомобиль припаркован · Начать</string>
+    <string name="controller_skip">Пропустить эту команду</string>
+    <string name="controller_save">Сохранить свой профиль</string>
+    <string name="controller_diagnostics">Записывать диагностику контроллера в память</string>
+    <string name="controller_export">Просмотреть диагностический отчёт</string>
+    <string name="controller_share">Поделиться отчётом</string>
+    <string name="controller_duplicate">Команда уже назначена. Попробуйте другую или пропустите шаг на телефоне.</string>
+    <string name="controller_received">Команда получена.</string>
+    <string name="controller_test_move">Переместите фокус на Test B.</string>
+    <string name="controller_test_select">Выберите Test B.</string>
+    <string name="controller_test_pass">Test B выбран. Сохраните профиль на телефоне.</string>
+    <string name="controller_test_back">На учебном экране получена команда «Назад».</string>
+    <string-array name="controller_steps">
+        <item>Поверните по часовой стрелке.</item>
+        <item>Поверните против часовой стрелки.</item>
+        <item>Отклоните влево.</item>
+        <item>Отклоните вправо.</item>
+        <item>Кратко нажмите кнопку выбора.</item>
+        <item>Кратко нажмите кнопку «Назад».</item>
+    </string-array>
+    <string-array name="controller_profiles">
+        <item>Автоматический</item>
+        <item>BMW iDrive</item>
+        <item>Поворотный контроллер Mercedes</item>
+        <item>Универсальный поворотный контроллер</item>
+        <item>Стандартная крестовина</item>
+        <item>Свои назначения</item>
+        <item>Совместимость с прежними версиями</item>
+    </string-array>
+    <string-array name="controller_strategies">
+        <item>Активировать элемент DOM в фокусе</item>
+        <item>Полученная системная клавиша</item>
+        <item>DPAD_CENTER</item>
+        <item>ENTER</item>
+        <item>SPACE</item>
+        <item>Нажатие и отпускание указателя DOM</item>
+        <item>Своя выходная клавиша</item>
+    </string-array>
+</resources>

@@ -49,6 +49,7 @@ import com.google.android.apps.auto.sdk.CarUiController;
 import me.aap.fermata.R;
 import me.aap.fermata.media.service.FermataMediaServiceConnection;
 import me.aap.fermata.ui.activity.FermataActivity;
+import me.aap.fermata.ui.fragment.DashboardInput;
 import me.aap.fermata.ui.activity.MainActivityDelegate;
 import me.aap.fermata.ui.view.MediaItemListView;
 import me.aap.fermata.ui.view.VideoView;
@@ -151,7 +152,8 @@ public class MainCarActivity extends CarActivity implements FermataActivity {
 
 	@Override
 	public View getCurrentFocus() {
-		return null;
+		View screen = findViewById(R.id.main_activity);
+		return screen == null ? null : screen.findFocus();
 	}
 
 	public boolean isCarActivity() {
@@ -243,9 +245,24 @@ public class MainCarActivity extends CarActivity implements FermataActivity {
 		return true;
 	}
 
+	private DashboardInput dashboardInput() {
+		MainActivityDelegate d = delegate.peek();
+		if (d == null || d.getActiveMenu() != null || isInputActive()) return null;
+		ActivityFragment f = d.getActiveFragment();
+		return f != null && f.getView() instanceof DashboardInput input ? input : null;
+	}
+
+	@Override
+	public void onBackPressed() {
+		DashboardInput input = dashboardInput();
+		if (input == null || !input.captureHostBack()) super.onBackPressed();
+	}
+
 	@Override
 	public boolean onKeyUp(int keyCode, KeyEvent keyEvent) {
-		Log.i(keyEvent);
+		DashboardInput input = dashboardInput();
+		Boolean handled = input == null ? null : input.routeActivityKey(keyEvent);
+		if (handled != null) return handled;
 		MainActivityDelegate d = delegate.peek();
 		if (d == null) return super.onKeyUp(keyCode, keyEvent);
 
@@ -271,12 +288,14 @@ public class MainCarActivity extends CarActivity implements FermataActivity {
 			}
 		}
 
-		return d.onKeyUp(keyCode, keyEvent, super::onKeyDown);
+		return d.onKeyUp(keyCode, keyEvent, super::onKeyUp);
 	}
 
 	@Override
 	public boolean onKeyDown(int keyCode, KeyEvent keyEvent) {
-		Log.i(keyEvent);
+		DashboardInput input = dashboardInput();
+		Boolean handled = input == null ? null : input.routeActivityKey(keyEvent);
+		if (handled != null) return handled;
 		MainActivityDelegate d = delegate.peek();
 		if (d == null) return super.onKeyDown(keyCode, keyEvent);
 		if (!d.getPrefs().useDpadCursor(d)) return d.onKeyDown(keyCode, keyEvent, super::onKeyDown);
@@ -366,6 +385,9 @@ public class MainCarActivity extends CarActivity implements FermataActivity {
 
 	@Override
 	public boolean onKeyLongPress(int keyCode, KeyEvent keyEvent) {
+		DashboardInput input = dashboardInput();
+		Boolean handled = input == null ? null : input.routeActivityKey(keyEvent);
+		if (handled != null) return handled;
 		MainActivityDelegate d = delegate.peek();
 		return (d != null) ? d.onKeyLongPress(keyCode, keyEvent, super::onKeyLongPress) :
 				super.onKeyLongPress(keyCode, keyEvent);

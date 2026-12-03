@@ -37,6 +37,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
 import me.aap.fermata.BuildConfig;
+import me.aap.fermata.addon.web.input.ControllerSettings;
+import me.aap.fermata.addon.web.input.ControllerSurface;
 import me.aap.fermata.addon.AddonManager;
 import me.aap.fermata.addon.web.yt.YoutubeFragment;
 import me.aap.fermata.ui.activity.MainActivityDelegate;
@@ -195,6 +197,9 @@ public class WebBrowserFragment extends MainActivityFragment
 				.getActivityDelegate(ctx)
 				.onSuccess(a -> {
 					registerListeners(a);
+					if (a.isCarActivityNotMirror() && view instanceof ControllerSurface surface && backButton != null) {
+						surface.bind(webView, backButton::performClick);
+					}
 
 					if (!a.isCarActivityNotMirror() &&
 							a.getAppActivity() instanceof Activity phoneActivity) {
@@ -249,7 +254,8 @@ public class WebBrowserFragment extends MainActivityFragment
 
 		if ((addon == null) || (webView == null)) return;
 
-		Context ctx = requireContext();
+		Context ctx = new androidx.appcompat.view.ContextThemeWrapper(requireContext(),
+				androidx.appcompat.R.style.Theme_AppCompat_Dialog_Alert);
 
 		EditText input = new EditText(ctx);
 		input.setSingleLine(true);
@@ -258,7 +264,10 @@ public class WebBrowserFragment extends MainActivityFragment
 				InputType.TYPE_CLASS_TEXT |
 				InputType.TYPE_TEXT_VARIATION_URI
 		);
-		input.setText(addon.getHomeUrl());
+		input.setText(WebBrowserAddon.isWelcome(addon.getHomeUrl()) ? "" : addon.getHomeUrl());
+		input.setHint("https://home.example.com/");
+		input.setTextColor(0xffffffff);
+		input.setHintTextColor(0xffa9b9ca);
 		input.setImeOptions(EditorInfo.IME_ACTION_DONE);
 
 		int pad = (int) (20 * ctx.getResources().getDisplayMetrics().density);
@@ -270,15 +279,25 @@ public class WebBrowserFragment extends MainActivityFragment
 				ViewGroup.LayoutParams.MATCH_PARENT,
 				ViewGroup.LayoutParams.WRAP_CONTENT));
 
+		Button controller = new Button(ctx);
+		controller.setText(R.string.homecar_vehicle_control);
+		controller.setAllCaps(false);
+		controller.setTextColor(0xffffffff);
+		controller.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff28445b));
+		controller.setOnClickListener(v -> ControllerSettings.show(ctx));
+		box.addView(controller);
 		Button updateButton = new Button(ctx);
 		updateButton.setText(R.string.home_car_check_updates);
+		updateButton.setAllCaps(false);
+		updateButton.setTextColor(0xffffffff);
+		updateButton.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff28445b));
 		box.addView(updateButton, new LinearLayout.LayoutParams(
 				ViewGroup.LayoutParams.MATCH_PARENT,
 				ViewGroup.LayoutParams.WRAP_CONTENT));
 		updateButton.setOnClickListener(v -> HomeCarUpdateChecker.check(requireActivity(), true));
 
 		AlertDialog dialog = new AlertDialog.Builder(ctx)
-				.setTitle(R.string.home_car_server_title)
+				.setTitle(R.string.home_car_server_settings)
 				.setMessage(R.string.home_car_server_message)
 				.setView(box)
 				.setNegativeButton(android.R.string.cancel, null)
@@ -325,6 +344,11 @@ public class WebBrowserFragment extends MainActivityFragment
 						String url =
 								WebBrowserAddon.normalizeHomeUrl(raw);
 
+						Uri address = Uri.parse(url);
+						if (address.getHost() == null || address.getHost().isEmpty() || address.getUserInfo() != null) {
+							input.setError(ctx.getString(R.string.home_car_server_required));
+							return;
+						}
 						addon.setHomeUrl(url);
 						webView.loadUrl(url);
 
@@ -341,7 +365,7 @@ public class WebBrowserFragment extends MainActivityFragment
 					.setOnClickListener(v -> {
 						addon.resetHomeUrl();
 						String url = addon.getHomeUrl();
-						input.setText(url);
+						input.setText("");
 						webView.loadUrl(url);
 
 						Toast.makeText(

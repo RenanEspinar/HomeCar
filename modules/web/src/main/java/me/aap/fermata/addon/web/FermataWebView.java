@@ -115,6 +115,13 @@ public class FermataWebView extends WebView
 	}
 
 	@Override
+	public void loadUrl(String url) {
+		if (getClass() == FermataWebView.class && WebBrowserAddon.isWelcome(url)) {
+			super.loadUrl(WebBrowserAddon.WELCOME_ASSET);
+		} else super.loadUrl(url);
+	}
+
+	@Override
 	protected void onWindowVisibilityChanged(int visibility) {
 		if (!BuildConfig.AUTO) super.onWindowVisibilityChanged(visibility);
 		else if (visibility != View.GONE) super.onWindowVisibilityChanged(View.VISIBLE);

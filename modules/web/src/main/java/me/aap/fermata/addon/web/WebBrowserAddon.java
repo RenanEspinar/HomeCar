@@ -49,7 +49,12 @@ public class WebBrowserAddon implements FermataFragmentAddon, SharedPreferenceSt
 	 * This is only the first-run/default value. The user can change the
 	 * server from the gear button and the selected URL is persisted.
 	 */
-	static final String DEFAULT_HOME_URL = "https://homeassistant.example/";
+	static final String DEFAULT_HOME_URL = "https://renanespinar.github.io/HomeCar/";
+	static final String WELCOME_ASSET = "file:///android_asset/homecar_welcome.html";
+	static final String ERROR_ASSET = "file:///android_asset/homecar_error.html";
+	static boolean isWelcome(String url) {
+		return DEFAULT_HOME_URL.equals(url) || "https://homeassistant.example/".equals(url);
+	}
 
 	private static final Pref<Supplier<String>> HOME_URL =
 			Pref.s("HOME_CAR_URL", DEFAULT_HOME_URL);
@@ -338,16 +343,17 @@ public class WebBrowserAddon implements FermataFragmentAddon, SharedPreferenceSt
 	}
 
 	void setLastUrl(String url) {
-		if (url == null || url.equals(getPreferenceStore().getStringPref(LAST_URL))) return;
+		if (url == null || url.startsWith("file:///android_asset/homecar_") ||
+				url.equals(getPreferenceStore().getStringPref(LAST_URL))) return;
 		getPreferenceStore().applyStringPref(LAST_URL, url);
 	}
 
 	/**
 	 * HOME CAR server configured by the user.
 	 */
-	String getHomeUrl() {
+	public String getHomeUrl() {
 		String url = getPreferenceStore().getStringPref(HOME_URL);
-		return normalizeHomeUrl(url);
+		return isWelcome(url) ? DEFAULT_HOME_URL : normalizeHomeUrl(url);
 	}
 
 	void setHomeUrl(String url) {

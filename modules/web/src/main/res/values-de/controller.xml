@@ -1,0 +1,50 @@
+<resources>
+    <string name="controller_title">Physischer Controller (experimentell)</string>
+    <string name="controller_previous">Zurück</string>
+    <string name="controller_next">Weiter</string>
+    <string name="controller_select">Auswählen</string>
+    <string name="controller_profile">Profil · %1$s</string>
+    <string name="controller_strategy">Bestätigung · %1$s</string>
+    <string name="controller_output">Ausgabetaste · %1$s</string>
+    <string name="controller_rail">Native Schaltflächen für Zurück, Weiter und Auswählen anzeigen</string>
+    <string name="controller_calibrate">Controller kalibrieren</string>
+    <string name="controller_parked">Parke das Fahrzeug und öffne HomeCar in Android Auto. Während der Kalibrierung erscheint eine separate Übungsseite. Überspringe Eingaben, die das Fahrzeug nicht weiterleitet. Die Sitzung endet nach fünf Minuten.</string>
+    <string name="controller_start">Fahrzeug geparkt · Übung starten</string>
+    <string name="controller_skip">Diese Eingabe überspringen</string>
+    <string name="controller_save">Eigenes Profil speichern</string>
+    <string name="controller_diagnostics">Controller-Diagnose im Arbeitsspeicher aufzeichnen</string>
+    <string name="controller_export">Diagnosebericht prüfen</string>
+    <string name="controller_share">Bericht teilen</string>
+    <string name="controller_duplicate">Bereits zugewiesen. Andere Eingabe versuchen oder am Telefon überspringen.</string>
+    <string name="controller_received">Eingabe empfangen.</string>
+    <string name="controller_test_move">Fokus auf Test B bewegen.</string>
+    <string name="controller_test_select">Test B auswählen.</string>
+    <string name="controller_test_pass">Test B ausgewählt. Am Telefon speichern.</string>
+    <string name="controller_test_back">Zurück in der Übung empfangen.</string>
+    <string-array name="controller_steps">
+        <item>Im Uhrzeigersinn drehen.</item>
+        <item>Gegen den Uhrzeigersinn drehen.</item>
+        <item>Nach links drücken.</item>
+        <item>Nach rechts drücken.</item>
+        <item>Auswählen kurz drücken.</item>
+        <item>Zurück kurz drücken.</item>
+    </string-array>
+    <string-array name="controller_profiles">
+        <item>Automatisch</item>
+        <item>BMW iDrive</item>
+        <item>Mercedes-Drehregler</item>
+        <item>Allgemeiner Drehregler</item>
+        <item>Standard-Steuerkreuz</item>
+        <item>Eigene Belegung</item>
+        <item>Kompatibilität mit früheren Versionen</item>
+    </string-array>
+    <string-array name="controller_strategies">
+        <item>Fokussiertes DOM-Element aktivieren</item>
+        <item>Empfangene native Taste</item>
+        <item>DPAD_CENTER</item>
+        <item>ENTER</item>
+        <item>SPACE</item>
+        <item>DOM-Zeiger drücken und loslassen</item>
+        <item>Eigene Ausgabetaste</item>
+    </string-array>
+</resources>
