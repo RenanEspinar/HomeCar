@@ -48,7 +48,7 @@ public final class ControllerSurface extends LinearLayout implements DashboardIn
 			dashboard.disableWheel();
 			dashboard.invalidate();
 		} else if (!dashboard.ready()) pageFinished();
-		else dashboard.configureWheel(oemWheel(), diagnostics());
+		else dashboard.configureWheel(false, diagnostics());
 		updateRail();
 		if (!p.getBoolean("diagnostics", false)) ControllerTrace.clear();
 	};
@@ -126,12 +126,12 @@ public final class ControllerSurface extends LinearLayout implements DashboardIn
 		dashboard.invalidate();
 		dashboard = new DashboardDom(browser, browser.getAddon().getHomeUrl(), false);
 		if (config.profile != Profile.LEGACY) {
-			dashboard.install(oemWheel(), diagnostics());
+			dashboard.install(false, diagnostics());
 			if (practice == null && !rail.hasFocus()) browser.requestFocus();
 		}
 	}
 	private boolean diagnostics() { return config.prefs.getBoolean("diagnostics", false); }
-	private boolean oemWheel() {
+	private boolean oemProfile() {
 		return config.profile == Profile.BMW || config.profile == Profile.MERCEDES ||
 				config.profile == Profile.AUTOMATIC;
 	}
@@ -201,7 +201,7 @@ public final class ControllerSurface extends LinearLayout implements DashboardIn
 		View nativeView = findFocus();
 		boolean nativeControl = rail.hasFocus() || focusState() == Focus.NATIVE;
 		if (nativeControl && command != Command.BACK && command != Command.CONFIRM) {
-			if (oemWheel() && nativeView == findViewById(R.id.homeCarBackButton) &&
+			if (oemProfile() && nativeView == findViewById(R.id.homeCarBackButton) &&
 					(command == Command.RIGHT || command == Command.NEXT) && dashboard.ready()) {
 				if (!release && e.getRepeatCount() == 0 && browser.requestFocus())
 					runCommand(Command.NEXT, code, false);
@@ -224,6 +224,13 @@ public final class ControllerSurface extends LinearLayout implements DashboardIn
 			resetGesture();
 			keyTrace(e, command, false, "passed");
 			return false;
+		}
+		// Back is navigation, not activation: do not wait for a matched host key-up.
+		if (cal == null && oemProfile() && command == Command.BACK) {
+			boolean fire = !release && e.getRepeatCount() == 0 && !e.isCanceled();
+			keyTrace(e, command, true, fire ? "requested" : "held");
+			if (fire) runCommand(Command.BACK, code, false);
+			return true;
 		}
 		if (cal == null && !dashboard.ready() && command != Command.BACK) return null;
 		if (!release && e.getRepeatCount() == 0 && command == Command.CONFIRM) {
@@ -251,14 +258,15 @@ public final class ControllerSurface extends LinearLayout implements DashboardIn
 	private boolean routeScroll(MotionEvent event) {
 		if (!eligible() || event.getActionMasked() != MotionEvent.ACTION_SCROLL) return false;
 		Calibration cal = CalibrationSession.current;
+		// OEM rotation scrolls the page; directional tilt selects controls.
+		if (cal == null && oemProfile()) return false;
 		Profile profile = cal == null ? config.profile : Profile.CUSTOM;
 		int axis = MotionEvent.AXIS_SCROLL;
 		if (event.getAxisValue(axis) == 0) axis = MotionEvent.AXIS_VSCROLL;
 		if (event.getAxisValue(axis) == 0) axis = MotionEvent.AXIS_HSCROLL;
 		float delta = event.getAxisValue(axis);
 		if (!wheel(profile, event.isFromSource(InputDevice.SOURCE_ROTARY_ENCODER),
-				event.isFromSource(InputDevice.SOURCE_MOUSE) || axis == MotionEvent.AXIS_VSCROLL ||
-				(oemWheel() && delta != 0 && event.getSource() == 0)) ||
+				event.isFromSource(InputDevice.SOURCE_MOUSE) || axis == MotionEvent.AXIS_VSCROLL) ||
 				(cal == null && (!dashboard.ready() || focusState() == Focus.NATIVE))) {
 			ControllerTrace.add(config, Kind.SCROLL, 0, 0, event.getSource(), event.getAction(), 0, axis,
 					Float.isFinite(delta) ? delta : 0, 0, Command.PASS, focusState(), false, "passed");
@@ -306,7 +314,7 @@ public final class ControllerSurface extends LinearLayout implements DashboardIn
 			target.move(command, result -> {
 				outcome(command, result, cal);
 				if ("edge".equals(result) && cal == null && eligible() && browser.hasFocus() &&
-						(config.rail() || (oemWheel() && command == Command.LEFT))) {
+						(config.rail() || (oemProfile() && command == Command.LEFT))) {
 					View exit = findViewById(R.id.homeCarBackButton);
 					if (exit != null && exit.isShown() && exit.requestFocus()) target.clear();
 				}
@@ -356,7 +364,10 @@ public final class ControllerSurface extends LinearLayout implements DashboardIn
 		record(Kind.HOST_BACK, Command.BACK, true, "observed");
 		if (cal == null) {
 			lastHostBack = SystemClock.uptimeMillis();
-			if (lastHostBack - lastRawBack > 120) back.run();
+			if (lastHostBack - lastRawBack > 120) {
+				record(Kind.RESULT, Command.BACK, true, "back_requested");
+				back.run();
+			}
 			return true;
 		}
 		if (!cal.testing() && Calibration.STEPS[cal.step] == Command.BACK) cal.learn("hostBack");
