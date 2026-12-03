@@ -1,7 +1,7 @@
 [versions]
 # App
-appVersionCode = "273"
-appVersionName = "1.0.0-rc.4"
+appVersionCode = "274"
+appVersionName = "2.0.0-alpha.1"
 
 # Build tooling
 agp = "9.2.1"

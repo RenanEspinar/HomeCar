@@ -1,0 +1,3 @@
+[submodule "vendor/home-assistant-android"]
+	path = vendor/home-assistant-android
+	url = https://github.com/home-assistant/android.git

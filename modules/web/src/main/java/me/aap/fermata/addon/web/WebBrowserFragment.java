@@ -286,6 +286,13 @@ public class WebBrowserFragment extends MainActivityFragment
 		controller.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff28445b));
 		controller.setOnClickListener(v -> ControllerSettings.show(ctx));
 		box.addView(controller);
+		Button companion = new Button(ctx);
+		companion.setAllCaps(false);
+		companion.setText("Companion — experimental");
+		companion.setTextColor(0xffffffff);
+		companion.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff28445b));
+		companion.setOnClickListener(v -> CompanionPilot.show(requireActivity(), addon.getHomeUrl()));
+		box.addView(companion);
 		Button updateButton = new Button(ctx);
 		updateButton.setText(R.string.home_car_check_updates);
 		updateButton.setAllCaps(false);

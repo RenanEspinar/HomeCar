@@ -75,7 +75,7 @@ android {
 
         auto {
             dimension "version"
-            applicationIdSuffix '.auto' + project.getProperties().getOrDefault('APP_ID_SFX', '')
+            applicationIdSuffix '.auto' + project.getProperties().getOrDefault('APP_ID_SFX', '.companion')
 
             // HOME CAR: force the actual Android Auto launcher/service names.
             resValue "string", "app_name", "HomeCar"
