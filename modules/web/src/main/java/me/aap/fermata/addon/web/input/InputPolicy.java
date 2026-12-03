@@ -39,19 +39,17 @@ final class InputPolicy {
 			case KEYCODE_NAVIGATE_IN, KEYCODE_NAVIGATE_OUT -> Command.HOST;
 			case KEYCODE_DPAD_CENTER, KEYCODE_ENTER, KEYCODE_NUMPAD_ENTER, KEYCODE_SPACE -> Command.CONFIRM;
 			case KEYCODE_BACK -> Command.BACK;
-			case KEYCODE_DPAD_UP -> profile == Profile.BMW ? Command.HOST :
-					profile == Profile.MERCEDES ? Command.PREVIOUS : Command.UP;
-			case KEYCODE_DPAD_DOWN -> profile == Profile.BMW ? Command.HOST :
-					profile == Profile.MERCEDES ? Command.NEXT : Command.DOWN;
-			case KEYCODE_DPAD_LEFT -> profile == Profile.BMW ? Command.HOST : Command.LEFT;
-			case KEYCODE_DPAD_RIGHT -> profile == Profile.BMW ? Command.HOST : Command.RIGHT;
+			case KEYCODE_DPAD_UP -> profile == Profile.MERCEDES ? Command.PREVIOUS : Command.UP;
+			case KEYCODE_DPAD_DOWN -> profile == Profile.MERCEDES ? Command.NEXT : Command.DOWN;
+			case KEYCODE_DPAD_LEFT -> Command.LEFT;
+			case KEYCODE_DPAD_RIGHT -> Command.RIGHT;
 			default -> Command.PASS;
 		};
 	}
 
 	static boolean wheel(Profile profile, boolean rotary, boolean mouse) {
 		if (profile == Profile.LEGACY || profile == Profile.DPAD) return false;
-		return rotary || (mouse && (profile == Profile.AUTOMATIC || profile == Profile.ROTARY || profile == Profile.CUSTOM));
+		return rotary || mouse;
 	}
 
 	static int outputKey(Strategy strategy, int received, int custom) {
