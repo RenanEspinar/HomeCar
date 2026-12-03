@@ -28,7 +28,7 @@
     <string name="sponsorblock_cat_filler_sub">Esta categoría es más estricta y viene desactivada.</string>
     <string name="home_car_check_updates">Buscar actualizaciones</string>
     <string name="home_car_back_or_exit">Volver o salir de HomeCar</string>
-    <string name="home_car_server_settings">Configuración del servidor de HomeCar</string>
+    <string name="home_car_server_settings">Configuración de HomeCar</string>
     <string name="home_car_server_title">Servidor de Home Assistant</string>
     <string name="home_car_server_message">Introduce la dirección que debe abrir HomeCar. Puedes usar un dominio o una IP local.</string>
     <string name="home_car_server_save">Guardar</string>
