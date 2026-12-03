@@ -44,8 +44,11 @@ public final class ControllerSurface extends LinearLayout implements DashboardIn
 		resetGesture();
 		config.read();
 		dashboard.clear();
-		if (config.profile == Profile.LEGACY) dashboard.invalidate();
-		else if (!dashboard.ready()) pageFinished();
+		if (config.profile == Profile.LEGACY) {
+			dashboard.disableWheel();
+			dashboard.invalidate();
+		} else if (!dashboard.ready()) pageFinished();
+		else dashboard.configureWheel(oemWheel(), diagnostics());
 		updateRail();
 		if (!p.getBoolean("diagnostics", false)) ControllerTrace.clear();
 	};
@@ -58,6 +61,12 @@ public final class ControllerSurface extends LinearLayout implements DashboardIn
 		browser = web;
 		browser.setFocusable(true);
 		browser.setFocusableInTouchMode(true);
+		browser.setOnGenericMotionListener((v, event) -> routeScroll(event));
+		View exit = findViewById(R.id.homeCarBackButton);
+		if (exit != null) {
+			exit.setFocusable(true);
+			exit.setFocusableInTouchMode(true);
+		}
 		config = new ControllerConfig(getContext());
 		dashboard = new DashboardDom(web, web.getAddon().getHomeUrl(), false);
 		rail = new LinearLayout(getContext());
@@ -99,6 +108,7 @@ public final class ControllerSurface extends LinearLayout implements DashboardIn
 			CalibrationSession.forget(sessionListener);
 			observing = false;
 			dashboard.clear();
+			dashboard.disableWheel();
 			dashboard.invalidate();
 			removePractice();
 			if (CalibrationSession.current != null) CalibrationSession.stop();
@@ -116,9 +126,14 @@ public final class ControllerSurface extends LinearLayout implements DashboardIn
 		dashboard.invalidate();
 		dashboard = new DashboardDom(browser, browser.getAddon().getHomeUrl(), false);
 		if (config.profile != Profile.LEGACY) {
-			dashboard.install();
+			dashboard.install(oemWheel(), diagnostics());
 			if (practice == null && !rail.hasFocus()) browser.requestFocus();
 		}
+	}
+	private boolean diagnostics() { return config.prefs.getBoolean("diagnostics", false); }
+	private boolean oemWheel() {
+		return config.profile == Profile.BMW || config.profile == Profile.MERCEDES ||
+				config.profile == Profile.AUTOMATIC;
 	}
 	private void resetGesture() { presses.reset(); detents.reset(); armedButton = null; nativePress = null; }
 	private DashboardDom dom() { return practice != null ? practice : dashboard; }
@@ -185,7 +200,16 @@ public final class ControllerSurface extends LinearLayout implements DashboardIn
 		// Native Back/Exit and optional focusable buttons keep ordinary View semantics.
 		View nativeView = findFocus();
 		boolean nativeControl = rail.hasFocus() || focusState() == Focus.NATIVE;
-		if (nativeControl && command != Command.BACK && command != Command.CONFIRM) return null;
+		if (nativeControl && command != Command.BACK && command != Command.CONFIRM) {
+			if (oemWheel() && nativeView == findViewById(R.id.homeCarBackButton) &&
+					(command == Command.RIGHT || command == Command.NEXT) && dashboard.ready()) {
+				if (!release && e.getRepeatCount() == 0 && browser.requestFocus())
+					runCommand(Command.NEXT, code, false);
+				keyTrace(e, command, true, "requested");
+				return true;
+			}
+			return null;
+		}
 		if (nativeControl && command == Command.CONFIRM) {
 			if (nativeView == null || !nativeView.isClickable()) return null;
 			if (!release && e.getRepeatCount() == 0) armedButton = nativeView;
@@ -201,7 +225,7 @@ public final class ControllerSurface extends LinearLayout implements DashboardIn
 			keyTrace(e, command, false, "passed");
 			return false;
 		}
-		if (cal == null && !dashboard.ready()) return null;
+		if (cal == null && !dashboard.ready() && command != Command.BACK) return null;
 		if (!release && e.getRepeatCount() == 0 && command == Command.CONFIRM) {
 			dom().arm();
 			if (config.strategy == Strategy.NATIVE) nativePress = new KeyEvent(e);
@@ -221,8 +245,11 @@ public final class ControllerSurface extends LinearLayout implements DashboardIn
 	}
 
 	@Override public boolean dispatchGenericMotionEvent(MotionEvent event) {
-		if (!eligible() || event.getActionMasked() != MotionEvent.ACTION_SCROLL)
-			return super.dispatchGenericMotionEvent(event);
+		return routeScroll(event) || super.dispatchGenericMotionEvent(event);
+	}
+
+	private boolean routeScroll(MotionEvent event) {
+		if (!eligible() || event.getActionMasked() != MotionEvent.ACTION_SCROLL) return false;
 		Calibration cal = CalibrationSession.current;
 		Profile profile = cal == null ? config.profile : Profile.CUSTOM;
 		int axis = MotionEvent.AXIS_SCROLL;
@@ -230,13 +257,14 @@ public final class ControllerSurface extends LinearLayout implements DashboardIn
 		if (event.getAxisValue(axis) == 0) axis = MotionEvent.AXIS_HSCROLL;
 		float delta = event.getAxisValue(axis);
 		if (!wheel(profile, event.isFromSource(InputDevice.SOURCE_ROTARY_ENCODER),
-				event.isFromSource(InputDevice.SOURCE_MOUSE) || axis == MotionEvent.AXIS_VSCROLL) ||
+				event.isFromSource(InputDevice.SOURCE_MOUSE) || axis == MotionEvent.AXIS_VSCROLL ||
+				(oemWheel() && delta != 0 && event.getSource() == 0)) ||
 				(cal == null && (!dashboard.ready() || focusState() == Focus.NATIVE))) {
 			ControllerTrace.add(config, Kind.SCROLL, 0, 0, event.getSource(), event.getAction(), 0, axis,
 					Float.isFinite(delta) ? delta : 0, 0, Command.PASS, focusState(), false, "passed");
-			return super.dispatchGenericMotionEvent(event);
+			return false;
 		}
-		if (delta == 0 || !Float.isFinite(delta)) return super.dispatchGenericMotionEvent(event);
+		if (delta == 0 || !Float.isFinite(delta)) return false;
 		int count = detents.steps(event.getDeviceId(), event.getSource(), axis, delta, event.getEventTime());
 		String token = "a" + axis + (delta > 0 ? "+" : "-");
 		Command command = (delta > 0) == (axis == MotionEvent.AXIS_HSCROLL) ? Command.NEXT : Command.PREVIOUS;
@@ -277,9 +305,10 @@ public final class ControllerSurface extends LinearLayout implements DashboardIn
 		} else {
 			target.move(command, result -> {
 				outcome(command, result, cal);
-				if ("edge".equals(result) && cal == null && config.rail() && !rail.hasFocus()) {
-					target.clear();
-					findViewById(R.id.homeCarBackButton).requestFocus();
+				if ("edge".equals(result) && cal == null && eligible() && browser.hasFocus() &&
+						(config.rail() || (oemWheel() && command == Command.LEFT))) {
+					View exit = findViewById(R.id.homeCarBackButton);
+					if (exit != null && exit.isShown() && exit.requestFocus()) target.clear();
 				}
 			});
 		}
