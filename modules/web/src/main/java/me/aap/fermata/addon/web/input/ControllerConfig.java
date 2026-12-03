@@ -32,7 +32,7 @@ final class ControllerConfig {
 		catch (IllegalArgumentException e) { return fallback; }
 	}
 	boolean rail() {
-		return profile != Profile.LEGACY && (prefs.getBoolean("rail", false) || profile == Profile.BMW);
+		return profile == Profile.CUSTOM && prefs.getBoolean("rail", false);
 	}
 	void saveCalibration(Map<String, Command> learned) {
 		var editor = prefs.edit();
