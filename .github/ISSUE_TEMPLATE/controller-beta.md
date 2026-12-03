@@ -18,4 +18,3 @@ Dashboard control type and card version (if applicable):
 Expected behavior and number of reproductions / attempts:
 
 Optional reviewed HomeCar controller diagnostic text (omit dashboard URLs, names, entity IDs, screenshots and credentials):
-

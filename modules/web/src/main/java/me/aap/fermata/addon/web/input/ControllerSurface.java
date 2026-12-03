@@ -36,6 +36,7 @@ public final class ControllerSurface extends LinearLayout implements DashboardIn
 	private boolean observing;
 	private long lastRawBack = -1000, lastHostBack = -1000;
 	private View armedButton;
+	private KeyEvent nativePress;
 	private final PressTracker presses = new PressTracker();
 	private final Detents detents = new Detents();
 	private final Runnable sessionListener = this::showSession;
@@ -114,7 +115,7 @@ public final class ControllerSurface extends LinearLayout implements DashboardIn
 		dashboard = new DashboardDom(browser, browser.getAddon().getHomeUrl(), false);
 		if (config.profile != Profile.LEGACY) dashboard.install();
 	}
-	private void resetGesture() { presses.reset(); detents.reset(); armedButton = null; }
+	private void resetGesture() { presses.reset(); detents.reset(); armedButton = null; nativePress = null; }
 	private DashboardDom dom() { return practice != null ? practice : dashboard; }
 	private boolean eligible() {
 		if (!observing || !isShown() || !hasWindowFocus()) return false;
@@ -159,7 +160,7 @@ public final class ControllerSurface extends LinearLayout implements DashboardIn
 		boolean learned = config.profile == Profile.CUSTOM && config.mapping.containsKey(token);
 		if (!learnable(code) && !(vendor && (cal != null || learned))) return null;
 		if (cal != null && !cal.testing()) {
-			if (presses.step(e.getDeviceId(), code, e.getDownTime(), e.getEventTime(), release,
+			if (presses.step(e.getDeviceId(), scanOnly ? -e.getScanCode() : code, e.getDownTime(), e.getEventTime(), release,
 					e.getRepeatCount(), e.isCanceled(), ViewConfiguration.getLongPressTimeout(), Command.CONFIRM)) {
 				cal.learn(token);
 				CalibrationSession.changed();
@@ -181,7 +182,7 @@ public final class ControllerSurface extends LinearLayout implements DashboardIn
 		if (nativeControl && command == Command.CONFIRM) {
 			if (nativeView == null || !nativeView.isClickable()) return null;
 			if (!release && e.getRepeatCount() == 0) armedButton = nativeView;
-			boolean click = presses.step(e.getDeviceId(), code, e.getDownTime(), e.getEventTime(),
+			boolean click = presses.step(e.getDeviceId(), scanOnly ? -e.getScanCode() : code, e.getDownTime(), e.getEventTime(),
 					release, e.getRepeatCount(), e.isCanceled(), ViewConfiguration.getLongPressTimeout(), command);
 			keyTrace(e, command, true, click ? "requested" : "held");
 			if (click && armedButton == nativeView) nativeView.performClick();
@@ -195,11 +196,22 @@ public final class ControllerSurface extends LinearLayout implements DashboardIn
 			return false;
 		}
 		if (cal == null && !dashboard.ready()) return null;
-		if (!release && e.getRepeatCount() == 0 && command == Command.CONFIRM) dom().arm();
-		boolean fire = presses.step(e.getDeviceId(), code, e.getDownTime(), e.getEventTime(), release,
+		if (!release && e.getRepeatCount() == 0 && command == Command.CONFIRM) {
+			dom().arm();
+			if (config.strategy == Strategy.NATIVE) nativePress = new KeyEvent(e);
+		}
+		boolean fire = presses.step(e.getDeviceId(), scanOnly ? -e.getScanCode() : code, e.getDownTime(), e.getEventTime(), release,
 				e.getRepeatCount(), e.isCanceled(), ViewConfiguration.getLongPressTimeout(), command);
 		keyTrace(e, command, true, fire ? "requested" : "held");
-		if (fire) runCommand(command, code, true);
+		if (fire && command == Command.CONFIRM && config.strategy == Strategy.NATIVE) {
+			if (nativePress != null && nativePress.getDeviceId() == e.getDeviceId() &&
+					nativePress.getKeyCode() == code && nativePress.getScanCode() == e.getScanCode() &&
+					nativePress.getDownTime() == e.getDownTime()) {
+				dom().confirm(Strategy.NATIVE, code, true, nativePress, new KeyEvent(e),
+						result -> outcome(command, result, cal));
+			}
+		} else if (fire) runCommand(command, code, true);
+		if (release && command == Command.CONFIRM) nativePress = null;
 		return true;
 	}
 
@@ -255,7 +267,7 @@ public final class ControllerSurface extends LinearLayout implements DashboardIn
 		DashboardDom target = dom();
 		if (command == Command.CONFIRM) {
 			Strategy strategy = config.strategy;
-			target.confirm(strategy, outputKey(strategy, code, config.customKey), armed,
+			target.confirm(strategy, outputKey(strategy, code, config.customKey), armed, null, null,
 					result -> outcome(command, result, cal));
 		} else {
 			target.move(command, result -> {

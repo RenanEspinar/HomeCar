@@ -63,17 +63,21 @@ final class DashboardDom {
 		targetRevision++;
 		call("move('" + action.name() + "')", result);
 	}
-	void confirm(Strategy strategy, int code, boolean armed, ValueCallback<String> result) {
+	void confirm(Strategy strategy, int code, boolean armed, KeyEvent nativeDown, KeyEvent nativeUp,
+			ValueCallback<String> result) {
 		long revision = targetRevision;
 		call("confirm('" + strategy.name() + "'," + armed + ")", value -> {
 			if (!"key_ready".equals(value)) { result.onReceiveValue(value); return; }
 			if (revision != targetRevision || !view.isAttachedToWindow() || !view.hasWindowFocus()
-					|| !view.requestFocus() || !InputPolicy.learnable(code)) {
+					|| !view.requestFocus() || (nativeDown == null && !InputPolicy.learnable(code))) {
 				result.onReceiveValue("inactive"); return;
 			}
 			long t = SystemClock.uptimeMillis();
-			boolean down = view.dispatchKeyEvent(new KeyEvent(t, t, KeyEvent.ACTION_DOWN, code, 0));
-			boolean up = view.dispatchKeyEvent(new KeyEvent(t, t, KeyEvent.ACTION_UP, code, 0));
+			boolean original = strategy == Strategy.NATIVE && nativeDown != null && nativeUp != null;
+			boolean down = view.dispatchKeyEvent(original ? nativeDown :
+					new KeyEvent(t, t, KeyEvent.ACTION_DOWN, code, 0));
+			boolean up = view.dispatchKeyEvent(original ? nativeUp :
+					new KeyEvent(t, t, KeyEvent.ACTION_UP, code, 0));
 			result.onReceiveValue(down || up ? "key_sent" : "key_unhandled");
 		});
 	}

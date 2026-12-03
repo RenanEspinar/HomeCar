@@ -1,6 +1,7 @@
 package me.aap.fermata.addon.web.input;
 
 import android.app.Activity;
+import android.app.Dialog;
 import android.content.Context;
 import android.content.Intent;
 import android.view.KeyEvent;
@@ -27,6 +28,7 @@ public class WebViewInputTest {
 		assertNotNull(launch);
 		launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
 		Activity activity = inst.startActivitySync(launch);
+		var dialog = new AtomicReference<Dialog>();
 		var view = new AtomicReference<WebView>();
 		var dom = new AtomicReference<DashboardDom>();
 		var loaded = new CountDownLatch(1);
@@ -34,7 +36,11 @@ public class WebViewInputTest {
 			inst.runOnMainSync(() -> {
 				WebView web = new WebView(activity);
 				view.set(web);
-				activity.addContentView(web, new FrameLayout.LayoutParams(-1,-1));
+				Dialog fixture = new Dialog(activity);
+				dialog.set(fixture);
+				fixture.setContentView(web, new FrameLayout.LayoutParams(-1,-1));
+				fixture.show();
+				fixture.getWindow().setLayout(-1, -1);
 				web.setFocusableInTouchMode(true);
 				web.requestFocus();
 				web.getSettings().setBlockNetworkLoads(true);
@@ -52,10 +58,17 @@ public class WebViewInputTest {
 						"document.querySelector('x-ha').shadowRoot.firstChild.onclick=()=>window.taps++;</script>",
 						"text/html","UTF-8",null);
 			});
-			assertTrue(loaded.await(20,TimeUnit.SECONDS));
+			assertTrue("Practice document did not load", loaded.await(60,TimeUnit.SECONDS));
+			long deadline = android.os.SystemClock.elapsedRealtime() + 25_000;
+			while (!"focused".equals(result(cb -> cb.onReceiveValue(
+					view.get().hasWindowFocus() && view.get().requestFocus() ? "focused" : "waiting")))) {
+				assertTrue("Fixture window still covered by another window",
+						android.os.SystemClock.elapsedRealtime() < deadline);
+				Thread.sleep(150);
+			}
 			assertEquals("focused", result(cb -> dom.get().move(Command.NEXT,cb)));
 			inst.runOnMainSync(() -> dom.get().arm());
-			assertEquals("key_sent", result(cb -> dom.get().confirm(Strategy.ENTER, KeyEvent.KEYCODE_ENTER,true,cb)));
+			assertEquals("key_sent", result(cb -> dom.get().confirm(Strategy.ENTER, KeyEvent.KEYCODE_ENTER,true,null,null,cb)));
 			inst.waitForIdleSync();
 			assertEquals("1", result(cb -> view.get().evaluateJavascript("window.taps",cb)));
 		} finally {
@@ -64,6 +77,7 @@ public class WebViewInputTest {
 				if (web != null) {
 					((android.view.ViewGroup) web.getParent()).removeView(web);
 					web.destroy();
+					if (dialog.get() != null) dialog.get().dismiss();
 				}
 				activity.finish();
 			});

@@ -27,6 +27,15 @@ bash gradlew -PAPP_ID_SFX=.controllerbeta :fermata:testAutoDebugUnitTest :utils:
 
 `CHROMIUM` overrides the Chromium executable. In an isolated CI container that cannot create Chromium's sandbox, set `CHROMIUM_NO_SANDBOX=1` only for the local fixture. The test uses no remote page. Lint for the app includes the dynamic feature. For feature-only analysis use `:web:lintAnalyzeAutoDebug`.
 
+To exercise an actual Lovelace Tile, install Node, curl and Playwright Core and run:
+
+```bash
+npm install --prefix /tmp/homecar-demo-test playwright-core@1.62.1
+NODE_PATH=/tmp/homecar-demo-test/node_modules CHROMIUM=/path/to/chromium node tests/controller/lovelace-demo.cjs
+```
+
+The test loads anonymous public demo assets into an isolated origin, blocks network writes and sockets, then expects exactly one click, one Lovelace action and one more-info event. The public demo can change independently of HomeCar.
+
 ## Instrumented WebView and diagnostics
 
 Use a disposable device or emulator. The tests launch the beta activity, mount a temporary WebView with an isolated shadow button and check Android Enter dispatch. They also check preference persistence, opt-in, ring capacity and exclusion of arbitrary renderer text. For a manually fused universal APK the instrumentation APK must be signed with its beta debug key.

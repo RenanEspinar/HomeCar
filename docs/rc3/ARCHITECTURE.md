@@ -38,7 +38,7 @@ Confirmation requires the still-connected selected node, matching deep focus, me
 | Strategy | Delivered operation |
 |---|---|
 | DOM | One `HTMLElement.click()` on the validated target. Default. |
-| Native received key | One short down/up pair sent directly to the target WebView using the delivered confirmation key code. Virtual Select uses DPAD_CENTER. Original hardware repeat, device identity and scan code are not synthesized. |
+| Native received key | After validating a short press, forward copies of its matched original down/up events directly to the WebView, preserving key code, source, device, scan code, flags and timing. A native Select button with no raw events uses one DPAD_CENTER pair. |
 | DPAD_CENTER / ENTER / SPACE | One Android WebView key pair with the specified key code. Chromium and the card determine default behavior. |
 | Pointer | One untrusted DOM pointerdown/pointerup sequence on the checked control. No compatibility mouse click is appended. Intended for components listening to pointer events. |
 | Custom output | One selected Android confirmation or gamepad key. Custom input bindings are independent. No sequences or arbitrary text. |
