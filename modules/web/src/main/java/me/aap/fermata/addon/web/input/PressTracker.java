@@ -54,6 +54,28 @@ final class PressTracker {
 		return true;
 	}
 
+	// Projected key pairs may carry independent or zero downTime values.
+	// Only normalize timestamps for source-less, scan-less host events.
+	boolean stepProjected(int device, int code, long received, boolean release, int repeats,
+			boolean cancelled, int longPressMs, Command command) {
+		long id = ((long) device << 32) | (code & 0xffffffffL);
+		Press p = active.get(id);
+		if (cancelled) {
+			active.remove(id);
+			return false;
+		}
+		if (release) {
+			if (p == null) return false;
+			return step(device, code, p.down, received, true, repeats, false, longPressMs, command);
+		}
+		if (p != null && received - p.down < longPressMs) {
+			if (repeats > 0) p.repeated = true;
+			return false;
+		}
+		if (repeats != 0) return false;
+		return step(device, code, received, received, false, 0, false, longPressMs, command);
+	}
+
 	void reset() {
 		active.clear();
 	}
