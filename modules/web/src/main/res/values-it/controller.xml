@@ -1,0 +1,50 @@
+<resources>
+    <string name="controller_title">Comando fisico (sperimentale)</string>
+    <string name="controller_previous">Precedente</string>
+    <string name="controller_next">Successivo</string>
+    <string name="controller_select">Seleziona</string>
+    <string name="controller_profile">Profilo · %1$s</string>
+    <string name="controller_strategy">Conferma · %1$s</string>
+    <string name="controller_output">Tasto di uscita · %1$s</string>
+    <string name="controller_rail">Mostra i pulsanti nativi Precedente, Successivo e Seleziona</string>
+    <string name="controller_calibrate">Calibra il comando</string>
+    <string name="controller_parked">Parcheggia il veicolo e apri HomeCar su Android Auto. Durante la calibrazione compare una schermata di prova separata. Salta gli input che il veicolo non trasmette. La sessione scade dopo cinque minuti.</string>
+    <string name="controller_start">Veicolo parcheggiato · Inizia la prova</string>
+    <string name="controller_skip">Salta questo input</string>
+    <string name="controller_save">Salva il profilo personalizzato</string>
+    <string name="controller_diagnostics">Registra la diagnostica del comando in memoria</string>
+    <string name="controller_export">Verifica il rapporto diagnostico</string>
+    <string name="controller_share">Condividi il rapporto</string>
+    <string name="controller_duplicate">Input già assegnato. Provane un altro o salta il passaggio dal telefono.</string>
+    <string name="controller_received">Input ricevuto.</string>
+    <string name="controller_test_move">Sposta il focus su Test B.</string>
+    <string name="controller_test_select">Seleziona Test B.</string>
+    <string name="controller_test_pass">Test B selezionato. Salva sul telefono.</string>
+    <string name="controller_test_back">Comando Indietro ricevuto durante la prova.</string>
+    <string-array name="controller_steps">
+        <item>Ruota in senso orario.</item>
+        <item>Ruota in senso antiorario.</item>
+        <item>Sposta verso sinistra.</item>
+        <item>Sposta verso destra.</item>
+        <item>Premi brevemente Seleziona.</item>
+        <item>Premi brevemente Indietro.</item>
+    </string-array>
+    <string-array name="controller_profiles">
+        <item>Automatico</item>
+        <item>BMW iDrive</item>
+        <item>Comando rotativo Mercedes</item>
+        <item>Comando rotativo generico</item>
+        <item>Pad direzionale standard</item>
+        <item>Mappatura personalizzata</item>
+        <item>Compatibilità con le versioni precedenti</item>
+    </string-array>
+    <string-array name="controller_strategies">
+        <item>Attiva il controllo DOM con il focus</item>
+        <item>Tasto nativo ricevuto</item>
+        <item>DPAD_CENTER</item>
+        <item>ENTER</item>
+        <item>SPACE</item>
+        <item>Pressione e rilascio del puntatore DOM</item>
+        <item>Tasto di uscita personalizzato</item>
+    </string-array>
+</resources>

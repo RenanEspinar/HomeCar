@@ -5,7 +5,7 @@ import android.content.Intent;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.Switch;
+import androidx.appcompat.widget.SwitchCompat;
 import android.widget.TextView;
 import androidx.appcompat.app.AlertDialog;
 import android.view.KeyEvent;
@@ -49,13 +49,13 @@ public final class ControllerSettings {
 			config.prefs.edit().putInt("output", keys[i]).apply();
 			refresh.run();
 		}).show());
-		Switch rail = toggle(fields, R.string.controller_rail, config.prefs.getBoolean("rail",false));
+		SwitchCompat rail = toggle(fields, R.string.controller_rail, config.prefs.getBoolean("rail",false));
 		rail.setOnCheckedChangeListener((v,on) -> config.prefs.edit().putBoolean("rail",on).apply());
 		button(fields, ctx.getString(R.string.controller_calibrate)).setOnClickListener(v ->
 				new AlertDialog.Builder(ctx).setMessage(R.string.controller_parked)
 					.setNegativeButton(android.R.string.cancel,null)
 					.setPositiveButton(R.string.controller_start, (d,i) -> wizard(ctx,config, refresh)).show());
-		Switch trace = toggle(fields, R.string.controller_diagnostics, config.prefs.getBoolean("diagnostics", false));
+		SwitchCompat trace = toggle(fields, R.string.controller_diagnostics, config.prefs.getBoolean("diagnostics", false));
 		trace.setOnCheckedChangeListener((v,on) -> {
 			ControllerTrace.clear();
 			config.prefs.edit().putBoolean("diagnostics",on).apply();
@@ -125,8 +125,8 @@ public final class ControllerSettings {
 		parent.addView(button);
 		return button;
 	}
-	private static Switch toggle(LinearLayout parent, int label, boolean checked) {
-		Switch button = new Switch(parent.getContext());
+	private static SwitchCompat toggle(LinearLayout parent, int label, boolean checked) {
+		SwitchCompat button = new SwitchCompat(parent.getContext());
 		button.setText(label);
 		button.setChecked(checked);
 		parent.addView(button);
