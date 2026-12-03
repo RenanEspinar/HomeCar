@@ -26,7 +26,7 @@
     <string name="sponsorblock_cat_music_offtopic">Secciones sin música</string>
     <string name="sponsorblock_cat_filler">Contenido de relleno</string>
     <string name="sponsorblock_cat_filler_sub">Esta categoría es más estricta y viene desactivada.</string>
-    <string name="home_car_check_updates">Buscar actualizaciones en GitHub</string>
+    <string name="home_car_check_updates">Buscar actualizaciones</string>
     <string name="home_car_back_or_exit">Volver o salir de HomeCar</string>
     <string name="home_car_server_settings">Configuración del servidor de HomeCar</string>
     <string name="home_car_server_title">Servidor de Home Assistant</string>
@@ -36,4 +36,8 @@
     <string name="home_car_server_required">Introduce una dirección de servidor</string>
     <string name="home_car_server_saved">Servidor guardado</string>
     <string name="home_car_server_reset_done">Servidor predeterminado restablecido</string>
+    <string name="homecar_touch">Pantalla táctil</string>
+    <string name="homecar_vehicle_control">Control del vehículo</string>
+    <string name="homecar_advanced">Diagnóstico avanzado</string>
+    <string name="homecar_controller_help">Gira para desplazar, inclina para seleccionar y pulsa para activar. Usa los controles con el vehículo estacionado.</string>
 </resources>
