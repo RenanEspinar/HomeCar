@@ -51,7 +51,7 @@ final class InputPolicy {
 
 	static boolean wheel(Profile profile, boolean rotary, boolean mouse) {
 		if (profile == Profile.LEGACY || profile == Profile.DPAD) return false;
-		return rotary || (mouse && (profile == Profile.ROTARY || profile == Profile.CUSTOM));
+		return rotary || (mouse && (profile == Profile.AUTOMATIC || profile == Profile.ROTARY || profile == Profile.CUSTOM));
 	}
 
 	static int outputKey(Strategy strategy, int received, int custom) {
