@@ -126,7 +126,6 @@ public final class ControllerSurface extends LinearLayout implements DashboardIn
 		if (!observing || !isShown() || !isAttachedToWindow()) return false;
 		MainActivityDelegate d = MainActivityDelegate.get(getContext());
 		return d.getActiveMenu() == null && !d.getAppActivity().isInputActive() &&
-				(practice != null || !browser.hasFocus() || !d.getAppActivity().isInputActive()) &&
 				(browser.getWebChromeClient() == null || !browser.getWebChromeClient().isFullScreen());
 	}
 	private void updateRail() {
@@ -163,7 +162,11 @@ public final class ControllerSurface extends LinearLayout implements DashboardIn
 		String token = scanOnly ? "s" + e.getScanCode() : keyToken(code, e.isShiftPressed());
 		boolean vendor = scanOnly || code > KeyEvent.getMaxKeyCode();
 		boolean learned = config.profile == Profile.CUSTOM && config.mapping.containsKey(token);
-		if (!learnable(code) && !(vendor && (cal != null || learned))) return null;
+		if (!learnable(code) && !(vendor && (cal != null || learned))) {
+			// Report unknown host codes, without interpreting them as commands.
+			keyTrace(e, Command.PASS, false, "passed");
+			return null;
+		}
 		if (cal != null && !cal.testing()) {
 			if (trackPress(e, scanOnly, Command.CONFIRM)) {
 				cal.learn(token);
@@ -295,7 +298,8 @@ public final class ControllerSurface extends LinearLayout implements DashboardIn
 	private boolean trackPress(KeyEvent e, boolean scanOnly, Command command) {
 		int code = scanOnly ? -e.getScanCode() : e.getKeyCode();
 		boolean release = e.getAction() == KeyEvent.ACTION_UP;
-		boolean projected = command == Command.CONFIRM && config.strategy != Strategy.NATIVE &&
+		boolean projected = (command == Command.BACK ||
+				(command == Command.CONFIRM && config.strategy != Strategy.NATIVE)) &&
 				e.getSource() == 0 && e.getScanCode() == 0;
 		if (command == Command.CONFIRM && config.prefs.getBoolean("diagnostics", false)) {
 			android.util.Log.d("HomeCarInput", "confirm action=" + e.getAction() +
