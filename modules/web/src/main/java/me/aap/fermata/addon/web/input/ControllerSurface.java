@@ -165,8 +165,7 @@ public final class ControllerSurface extends LinearLayout implements DashboardIn
 		boolean learned = config.profile == Profile.CUSTOM && config.mapping.containsKey(token);
 		if (!learnable(code) && !(vendor && (cal != null || learned))) return null;
 		if (cal != null && !cal.testing()) {
-			if (presses.step(e.getDeviceId(), scanOnly ? -e.getScanCode() : code, e.getDownTime(), e.getEventTime(), release,
-					e.getRepeatCount(), e.isCanceled(), ViewConfiguration.getLongPressTimeout(), Command.CONFIRM)) {
+			if (trackPress(e, scanOnly, Command.CONFIRM)) {
 				cal.learn(token);
 				CalibrationSession.changed();
 			}
@@ -187,8 +186,7 @@ public final class ControllerSurface extends LinearLayout implements DashboardIn
 		if (nativeControl && command == Command.CONFIRM) {
 			if (nativeView == null || !nativeView.isClickable()) return null;
 			if (!release && e.getRepeatCount() == 0) armedButton = nativeView;
-			boolean click = presses.step(e.getDeviceId(), scanOnly ? -e.getScanCode() : code, e.getDownTime(), e.getEventTime(),
-					release, e.getRepeatCount(), e.isCanceled(), ViewConfiguration.getLongPressTimeout(), command);
+			boolean click = trackPress(e, scanOnly, command);
 			keyTrace(e, command, true, click ? "requested" : "held");
 			if (click && armedButton == nativeView) nativeView.performClick();
 			if (release) armedButton = null;
@@ -205,8 +203,7 @@ public final class ControllerSurface extends LinearLayout implements DashboardIn
 			dom().arm();
 			if (config.strategy == Strategy.NATIVE) nativePress = new KeyEvent(e);
 		}
-		boolean fire = presses.step(e.getDeviceId(), scanOnly ? -e.getScanCode() : code, e.getDownTime(), e.getEventTime(), release,
-				e.getRepeatCount(), e.isCanceled(), ViewConfiguration.getLongPressTimeout(), command);
+		boolean fire = trackPress(e, scanOnly, command);
 		keyTrace(e, command, true, fire ? "requested" : "held");
 		if (fire && command == Command.CONFIRM && config.strategy == Strategy.NATIVE) {
 			if (nativePress != null && nativePress.getDeviceId() == e.getDeviceId() &&
@@ -295,6 +292,23 @@ public final class ControllerSurface extends LinearLayout implements DashboardIn
 			CalibrationSession.changed();
 		});
 	}
+	private boolean trackPress(KeyEvent e, boolean scanOnly, Command command) {
+		int code = scanOnly ? -e.getScanCode() : e.getKeyCode();
+		boolean release = e.getAction() == KeyEvent.ACTION_UP;
+		boolean projected = command == Command.CONFIRM && config.strategy != Strategy.NATIVE &&
+				e.getSource() == 0 && e.getScanCode() == 0;
+		if (command == Command.CONFIRM && config.prefs.getBoolean("diagnostics", false)) {
+			android.util.Log.d("HomeCarInput", "confirm action=" + e.getAction() +
+					" device=" + e.getDeviceId() + " down=" + e.getDownTime() +
+					" event=" + e.getEventTime() + " flags=" + e.getFlags() +
+					" projected=" + projected);
+		}
+		if (projected) return presses.stepProjected(e.getDeviceId(), code, SystemClock.uptimeMillis(),
+				release, e.getRepeatCount(), e.isCanceled(), ViewConfiguration.getLongPressTimeout(), command);
+		return presses.step(e.getDeviceId(), code, e.getDownTime(), e.getEventTime(), release,
+				e.getRepeatCount(), e.isCanceled(), ViewConfiguration.getLongPressTimeout(), command);
+	}
+
 	private void keyTrace(KeyEvent e, Command c, boolean consumed, String outcome) {
 		ControllerTrace.add(config, Kind.KEY, e.getKeyCode(), e.getScanCode(), e.getSource(), e.getAction(),
 				e.getRepeatCount(), 0, 0, 0, c, focusState(), consumed, outcome);
