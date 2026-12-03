@@ -38,7 +38,8 @@ final class DashboardDom {
 		return new Uri.Builder().scheme(scheme.toLowerCase(java.util.Locale.ROOT))
 				.encodedAuthority(host + (uri.getPort() < 0 ? "" : ":" + uri.getPort())).build().toString();
 	}
-	void install() {
+	void install() { install(false, false); }
+	void install(boolean wheel, boolean diagnostics) {
 		invalidate();
 		int page = generation;
 		if (script == null) {
@@ -48,9 +49,14 @@ final class DashboardDom {
 			} catch (IOException e) { return; }
 		}
 		view.evaluateJavascript("(() => { if (!(" + guard + ")) return false; " + script +
+				"\nif (window.homeCarController) window.homeCarController.setWheelEnabled(" + wheel + "," + diagnostics + ");" +
 				"\nreturn !!window.homeCarController; })()", result -> {
 			if (page == generation) ready = "true".equals(result);
 		});
+	}
+	void disableWheel() {
+		view.evaluateJavascript("(" + guard + ") && window.homeCarController && " +
+				"window.homeCarController.setWheelEnabled(false,false)", null);
 	}
 	void invalidate() { generation++; targetRevision++; ready = false; }
 	boolean ready() { return ready; }
