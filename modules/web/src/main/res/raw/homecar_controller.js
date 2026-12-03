@@ -7,6 +7,8 @@
   let temporaryTab = false;
   let expectedKeyTarget = null;
   let keyExpiry = 0;
+  let wheelEnabled = false;
+  let wheelDiagnostics = false;
   // A native key pair is asynchronous relative to a Lit render. If the focused node
   // changes before Chromium receives the pair, block it before card listeners run.
   function checkKey(e) {
@@ -180,5 +182,25 @@
   window.addEventListener("scroll", () => { if (selected) paint(); }, true);
   window.addEventListener("resize", () => { if (selected) paint(); });
   window.addEventListener("pointerdown", e => { if (e.isTrusted) clear(); }, true);
-  window.homeCarController = {move, confirm, clear, arm() { armed = selected; }};
+  // Fallback for host rotation translated into Chromium wheel events.
+  // Native ACTION_SCROLL consumed upstream never reaches this listener.
+  window.addEventListener("wheel", e => {
+    if (!wheelEnabled || !e.isTrusted || !e.cancelable || e.ctrlKey || e.altKey || e.metaKey) return;
+    const target = e.composedPath()[0];
+    if (target instanceof Element && target.closest("input,textarea,select,[contenteditable=true]")) return;
+    const focused = active();
+    if (focused?.matches("input,textarea,select,[contenteditable=true]") && focused !== selected) return;
+    const delta = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+    if (!Number.isFinite(delta) || delta === 0) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const direction = delta > 0 ? "NEXT" : "PREVIOUS";
+    const result = move(direction);
+    if (wheelDiagnostics) console.debug("HomeCarWheel " + direction + " " + result);
+  }, {capture:true, passive:false});
+  window.homeCarController = {move, confirm, clear, arm() { armed = selected; },
+    setWheelEnabled(enabled, diagnostics) {
+      wheelEnabled = enabled === true;
+      wheelDiagnostics = diagnostics === true;
+    }};
 })();
