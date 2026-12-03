@@ -345,7 +345,7 @@ public class WebBrowserAddon implements FermataFragmentAddon, SharedPreferenceSt
 	/**
 	 * HOME CAR server configured by the user.
 	 */
-	String getHomeUrl() {
+	public String getHomeUrl() {
 		String url = getPreferenceStore().getStringPref(HOME_URL);
 		return normalizeHomeUrl(url);
 	}

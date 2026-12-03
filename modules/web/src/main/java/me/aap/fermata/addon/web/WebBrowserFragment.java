@@ -37,6 +37,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
 import me.aap.fermata.BuildConfig;
+import me.aap.fermata.addon.web.input.ControllerSettings;
+import me.aap.fermata.addon.web.input.ControllerSurface;
 import me.aap.fermata.addon.AddonManager;
 import me.aap.fermata.addon.web.yt.YoutubeFragment;
 import me.aap.fermata.ui.activity.MainActivityDelegate;
@@ -195,6 +197,9 @@ public class WebBrowserFragment extends MainActivityFragment
 				.getActivityDelegate(ctx)
 				.onSuccess(a -> {
 					registerListeners(a);
+					if (a.isCarActivityNotMirror() && view instanceof ControllerSurface surface && backButton != null) {
+						surface.bind(webView, backButton::performClick);
+					}
 
 					if (!a.isCarActivityNotMirror() &&
 							a.getAppActivity() instanceof Activity phoneActivity) {
@@ -270,6 +275,10 @@ public class WebBrowserFragment extends MainActivityFragment
 				ViewGroup.LayoutParams.MATCH_PARENT,
 				ViewGroup.LayoutParams.WRAP_CONTENT));
 
+		Button controller = new Button(ctx);
+		controller.setText(R.string.controller_title);
+		controller.setOnClickListener(v -> ControllerSettings.show(ctx));
+		box.addView(controller);
 		Button updateButton = new Button(ctx);
 		updateButton.setText(R.string.home_car_check_updates);
 		box.addView(updateButton, new LinearLayout.LayoutParams(

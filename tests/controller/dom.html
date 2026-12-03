@@ -1,0 +1,87 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+.grid{display:grid;grid-template-columns:120px 120px;gap:8px}button{margin:0}
+button,x-card{width:100px;height:38px} x-card{display:block}
+</style>
+<div id="grid" class="grid">
+  <button id="first">One</button><x-card id="card"></x-card>
+  <button id="third">Three</button><button disabled>Disabled</button>
+  <div inert><button>Inert</button></div><button style="display:none">Hidden</button>
+</div>
+<script>
+  let clicks = 0, pointerUps = 0;
+  const shadow = card.attachShadow({mode:"open"});
+  shadow.innerHTML = '<x-inner></x-inner>';
+  const inner = shadow.firstChild.attachShadow({mode:"open"});
+  inner.innerHTML = '<button id="deep">Two</button>';
+  inner.firstChild.onclick = () => clicks++;
+  inner.firstChild.onpointerup = () => pointerUps++;
+</script>
+<script src="../../modules/web/src/main/res/raw/homecar_controller.js"></script>
+<pre id="report"></pre>
+<script>
+const api = window.homeCarController;
+let tests = 0;
+function equal(actual, expected, label) {
+  if (actual !== expected) throw Error(label + " expected " + expected + ", got " + actual);
+  tests++;
+}
+try {
+  equal(api.confirm("DOM"), "stale", "unselected");
+  equal(api.move("NEXT"), "focused", "initial");
+  equal(document.activeElement, first, "first control");
+  equal(api.move("RIGHT"), "focused", "spatial right");
+  equal(inner.activeElement?.id, "deep", "two shadow boundaries");
+  equal(api.confirm("DOM",true),"stale","unarmed release");
+  api.move("NEXT"); api.move("NEXT"); api.arm();
+  equal(api.confirm("DOM",true),"click_sent","armed");
+  equal(clicks,1,"one click");
+  equal(api.confirm("POINTER"),"pointer_sent","one pointer pair");
+  equal(pointerUps,1,"pointer release");
+  equal(clicks,1,"no fallback click");
+  equal(api.confirm("ENTER"),"key_ready","requires Android WebView key dispatch");
+  api.arm();
+  const old = inner.firstChild;
+  old.replaceWith(old.cloneNode(true));
+  equal(api.confirm("DOM",true),"stale","rerender swallows release");
+  api.move("NEXT"); api.move("DOWN");
+  equal(document.activeElement,third,"spatial down");
+  equal(api.move("NEXT"),"edge","inert, disabled and hidden skipped");
+  const late = document.createElement("button");
+  grid.appendChild(late);
+  equal(api.move("NEXT"),"focused","new control discovered");
+  equal(document.activeElement,late,"dynamic addition");
+  const blocker = document.createElement("div");
+  blocker.style.cssText = "position:fixed;inset:0;background:black;z-index:9999";
+  document.body.appendChild(blocker);
+  equal(api.confirm("DOM"),"obscured","overlay blocks confirmation");
+  blocker.remove();
+  const dialog = document.createElement("dialog");
+  dialog.innerHTML = "<button>Modal</button>";
+  document.body.appendChild(dialog); dialog.showModal();
+  equal(api.confirm("DOM"),"stale","modal blocks underlying selection");
+  equal(api.move("NEXT"),"focused","into dialog");
+  equal(document.activeElement,dialog.firstChild,"modal focus");
+  dialog.close(); api.clear();
+  const host = document.createElement("slot-fixture");
+  host.attachShadow({mode:"open"}).innerHTML = "<slot></slot>";
+  const slotButton = host.appendChild(document.createElement("button"));
+  document.body.appendChild(host);
+  api.move("PREVIOUS");
+  equal(document.activeElement,slotButton,"slotted descendant");
+  slotButton.remove();
+  api.clear();
+  for (const node of [grid,host,dialog]) node.remove();
+  equal(api.move("NEXT"),"empty","empty dashboard");
+  const ha = document.createElement("ha-card"); ha.textContent="Practice";
+  ha.actionHandler={options:{}}; ha.onclick=()=>clicks++;
+  document.body.appendChild(ha);
+  equal(api.move("NEXT"),"focused","HA action directive");
+  equal(api.confirm("DOM"),"click_sent","HA action dispatch");
+  equal(clicks,2,"HA click delivered once");
+  api.clear();
+  equal(ha.hasAttribute("tabindex"),false,"temporary tabindex restored");
+  report.textContent="PASS "+tests;
+} catch(e) { report.textContent="FAIL "+e.message; }
+</script>

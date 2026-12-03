@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<me.aap.fermata.addon.web.input.ControllerSurface xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
+    android:orientation="vertical"
     android:layout_height="match_parent">
+
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
 
     <me.aap.fermata.addon.web.FermataWebView
         android:id="@+id/browserWebView"
@@ -53,3 +56,4 @@
         android:tint="#FFFFFF" />
 
 </FrameLayout>
+</me.aap.fermata.addon.web.input.ControllerSurface>

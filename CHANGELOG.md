@@ -2,6 +2,13 @@
 
 [![Donate with Binance Pay](https://img.shields.io/badge/Donate-Binance%20Pay-F3BA2F?style=for-the-badge&logo=binance&logoColor=black)](https://github.com/RenanEspinar/HomeCar/blob/main/DONATE.md)
 
+## [1.0.0-rc.3] — Experimental controller branch (2026-12-01)
+
+- Added profile-based rotary and D-pad routing, control-level focus in open Shadow DOM, selectable confirmation and a native navigation row.
+- Added phone-side parked calibration with an isolated practice page and opt-in, bounded diagnostic export.
+- Corrected projected current-focus lookup and the inherited key-up fallback. Recognized dashboard input has a single owner before Fermata's cursor.
+- Beta builds can be installed alongside RC2. See the [parked tester guide](docs/rc3/BETA.md), [architecture audit](docs/rc3/ARCHITECTURE.md), [build instructions](docs/rc3/BUILD.md) and [validation matrix](docs/rc3/VALIDATION.md). Vehicle acceptance remains open.
+
 ## [1.0.0-rc.2] — Pre-release candidate (2026-10-31)
 
 **Source/build:** RC2 modifications and local validation, including successful `:fermata:bundleAutoDebug` and Bundletool-generated universal APK. Signed with the developer machine's **debug key**, not a long-term release key.

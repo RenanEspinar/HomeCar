@@ -63,6 +63,8 @@ HomeCar displays a configurable Home Assistant dashboard in a dedicated Android 
 | Compatibility across devices/Android Auto releases | **Not guaranteed**; several open issues |
 | Security audit and release signing | **Not complete** |
 
+**RC3 experimental branch:** [controller setup and calibration](docs/rc3/BETA.md) · [test results and vehicle matrix](docs/rc3/VALIDATION.md) · [build the isolated beta](docs/rc3/BUILD.md). OEM acceptance requires parked testing.
+
 See [RC2 release notes](CHANGELOG.md) and [test matrix](docs/PRUEBAS_RC2.md).
 
 ## How to build

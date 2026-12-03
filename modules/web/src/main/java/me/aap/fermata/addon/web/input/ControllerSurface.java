@@ -1,0 +1,370 @@
+package me.aap.fermata.addon.web.input;
+
+import android.annotation.SuppressLint;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.util.AttributeSet;
+import android.os.SystemClock;
+import android.view.InputDevice;
+import android.view.KeyEvent;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewConfiguration;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import me.aap.fermata.addon.web.FermataWebView;
+import me.aap.fermata.addon.web.R;
+import me.aap.fermata.ui.activity.MainActivityDelegate;
+import me.aap.fermata.ui.fragment.DashboardInput;
+
+import static me.aap.fermata.addon.web.input.InputPolicy.*;
+import static me.aap.fermata.addon.web.input.ControllerTrace.*;
+
+/** Only bind() on a projected, non-mirrored HomeCar dashboard enables interception. */
+public final class ControllerSurface extends LinearLayout implements DashboardInput {
+	private FermataWebView browser;
+	private DashboardDom dashboard, practice;
+	private ControllerConfig config;
+	private LinearLayout rail, sheet;
+	private TextView prompt;
+	private WebView sample;
+	private Runnable back;
+	private boolean observing;
+	private long lastRawBack = -1000, lastHostBack = -1000;
+	private View armedButton;
+	private final PressTracker presses = new PressTracker();
+	private final Detents detents = new Detents();
+	private final Runnable sessionListener = this::showSession;
+	private final SharedPreferences.OnSharedPreferenceChangeListener prefListener = (p, k) -> {
+		resetGesture();
+		config.read();
+		dashboard.clear();
+		if (config.profile == Profile.LEGACY) dashboard.invalidate();
+		else if (!dashboard.ready()) pageFinished();
+		updateRail();
+		if (!p.getBoolean("diagnostics", false)) ControllerTrace.clear();
+	};
+
+	public ControllerSurface(Context ctx, AttributeSet attrs) { super(ctx, attrs); }
+
+	public void bind(FermataWebView web, Runnable back) {
+		this.back = back;
+		if (browser == web) return;
+		browser = web;
+		config = new ControllerConfig(getContext());
+		dashboard = new DashboardDom(web, web.getAddon().getHomeUrl(), false);
+		rail = new LinearLayout(getContext());
+		for (Command command : new Command[]{Command.PREVIOUS, Command.NEXT, Command.CONFIRM}) {
+			Button b = new Button(getContext());
+			b.setText(switch (command) {
+				case PREVIOUS -> R.string.controller_previous;
+				case NEXT -> R.string.controller_next;
+				default -> R.string.controller_select;
+			});
+			rail.addView(b, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1));
+			b.setOnClickListener(v -> nativeClick(command));
+		}
+		addView(rail);
+		if (isAttachedToWindow()) observe();
+	}
+
+	private void nativeClick(Command command) {
+		record(Kind.NATIVE_BUTTON, command, true, "requested");
+		runCommand(command, KeyEvent.KEYCODE_DPAD_CENTER, false);
+	}
+
+	@Override protected void onAttachedToWindow() {
+		super.onAttachedToWindow();
+		if (browser != null) observe();
+	}
+	private void observe() {
+		if (observing) return;
+		observing = true;
+		config.read();
+		config.prefs.registerOnSharedPreferenceChangeListener(prefListener);
+		CalibrationSession.observe(sessionListener);
+		showSession();
+		pageFinished();
+	}
+	@Override protected void onDetachedFromWindow() {
+		if (observing) {
+			config.prefs.unregisterOnSharedPreferenceChangeListener(prefListener);
+			CalibrationSession.forget(sessionListener);
+			observing = false;
+			dashboard.clear();
+			dashboard.invalidate();
+			removePractice();
+			if (CalibrationSession.current != null) CalibrationSession.stop();
+			resetGesture();
+		}
+		super.onDetachedFromWindow();
+	}
+	public void pageStarted() {
+		if (dashboard != null) dashboard.invalidate();
+		resetGesture();
+	}
+	public void pageFinished() {
+		if (!observing) return;
+		// Recreate the origin guard when the user changes the configured server.
+		dashboard.invalidate();
+		dashboard = new DashboardDom(browser, browser.getAddon().getHomeUrl(), false);
+		if (config.profile != Profile.LEGACY) dashboard.install();
+	}
+	private void resetGesture() { presses.reset(); detents.reset(); armedButton = null; }
+	private DashboardDom dom() { return practice != null ? practice : dashboard; }
+	private boolean eligible() {
+		if (!observing || !isShown() || !hasWindowFocus()) return false;
+		MainActivityDelegate d = MainActivityDelegate.get(getContext());
+		return d.getActiveMenu() == null && !d.getAppActivity().isInputActive() &&
+				(practice != null || !browser.hasFocus() || !browser.onCheckIsTextEditor()) &&
+				(browser.getWebChromeClient() == null || !browser.getWebChromeClient().isFullScreen());
+	}
+	private void updateRail() {
+		boolean testing = CalibrationSession.current != null && CalibrationSession.current.testing();
+		rail.setVisibility((sheet == null ? config.rail() : testing) ? VISIBLE : GONE);
+	}
+	private Focus focusState() {
+		if (sheet != null) return Focus.PRACTICE;
+		View f = findFocus();
+		return f == null ? Focus.NONE : browser.hasFocus() ? Focus.DASHBOARD : Focus.NATIVE;
+	}
+
+	@Override public boolean dispatchKeyEvent(KeyEvent e) {
+		Boolean result = routeKey(e);
+		return result == null ? super.dispatchKeyEvent(e) : result;
+	}
+
+	@Override public Boolean routeActivityKey(KeyEvent e) {
+		Boolean result = routeKey(e);
+		if (result != null || !eligible() || config.profile == Profile.LEGACY ||
+				!learnable(e.getKeyCode()) || focusState() != Focus.NATIVE) return result;
+		// A key unhandled by a focused native control belongs to the host, not Fermata's cursor.
+		return false;
+	}
+
+	private Boolean routeKey(KeyEvent e) {
+		int code = e.getKeyCode();
+		if (!eligible() || e.isAltPressed() || e.isCtrlPressed() || e.isMetaPressed())
+			return null;
+		if (e.getAction() != KeyEvent.ACTION_DOWN && e.getAction() != KeyEvent.ACTION_UP) return null;
+		Calibration cal = CalibrationSession.current;
+		boolean release = e.getAction() == KeyEvent.ACTION_UP;
+		boolean scanOnly = code == KeyEvent.KEYCODE_UNKNOWN && e.getScanCode() > 0;
+		String token = scanOnly ? "s" + e.getScanCode() : keyToken(code, e.isShiftPressed());
+		boolean vendor = scanOnly || code > KeyEvent.getMaxKeyCode();
+		boolean learned = config.profile == Profile.CUSTOM && config.mapping.containsKey(token);
+		if (!learnable(code) && !(vendor && (cal != null || learned))) return null;
+		if (cal != null && !cal.testing()) {
+			if (presses.step(e.getDeviceId(), code, e.getDownTime(), e.getEventTime(), release,
+					e.getRepeatCount(), e.isCanceled(), ViewConfiguration.getLongPressTimeout(), Command.CONFIRM)) {
+				cal.learn(token);
+				CalibrationSession.changed();
+			}
+			keyTrace(e, Command.PASS, true, "observed");
+			return true;
+		}
+		Profile profile = cal == null ? config.profile : Profile.CUSTOM;
+		var bindings = cal == null ? config.mapping : cal.learned;
+		Command command = profile == Profile.CUSTOM && bindings.containsKey(token) ? bindings.get(token) :
+				key(profile, bindings, code, e.isShiftPressed());
+		if (command == Command.PASS || profile == Profile.LEGACY) {
+			keyTrace(e, command, false, "passed"); return null;
+		}
+		// Native Back/Exit and optional focusable buttons keep ordinary View semantics.
+		View nativeView = findFocus();
+		boolean nativeControl = rail.hasFocus() || focusState() == Focus.NATIVE;
+		if (nativeControl && command != Command.BACK && command != Command.CONFIRM) return null;
+		if (nativeControl && command == Command.CONFIRM) {
+			if (nativeView == null || !nativeView.isClickable()) return null;
+			if (!release && e.getRepeatCount() == 0) armedButton = nativeView;
+			boolean click = presses.step(e.getDeviceId(), code, e.getDownTime(), e.getEventTime(),
+					release, e.getRepeatCount(), e.isCanceled(), ViewConfiguration.getLongPressTimeout(), command);
+			keyTrace(e, command, true, click ? "requested" : "held");
+			if (click && armedButton == nativeView) nativeView.performClick();
+			if (release) armedButton = null;
+			return true;
+		}
+		if (command == Command.HOST) {
+			dom().clear();
+			resetGesture();
+			keyTrace(e, command, false, "passed");
+			return false;
+		}
+		if (cal == null && !dashboard.ready()) return null;
+		if (!release && e.getRepeatCount() == 0 && command == Command.CONFIRM) dom().arm();
+		boolean fire = presses.step(e.getDeviceId(), code, e.getDownTime(), e.getEventTime(), release,
+				e.getRepeatCount(), e.isCanceled(), ViewConfiguration.getLongPressTimeout(), command);
+		keyTrace(e, command, true, fire ? "requested" : "held");
+		if (fire) runCommand(command, code, true);
+		return true;
+	}
+
+	@Override public boolean dispatchGenericMotionEvent(MotionEvent event) {
+		if (!eligible() || event.getActionMasked() != MotionEvent.ACTION_SCROLL)
+			return super.dispatchGenericMotionEvent(event);
+		Calibration cal = CalibrationSession.current;
+		Profile profile = cal == null ? config.profile : Profile.CUSTOM;
+		int axis = MotionEvent.AXIS_SCROLL;
+		if (event.getAxisValue(axis) == 0) axis = MotionEvent.AXIS_VSCROLL;
+		if (event.getAxisValue(axis) == 0) axis = MotionEvent.AXIS_HSCROLL;
+		float delta = event.getAxisValue(axis);
+		if (!wheel(profile, event.isFromSource(InputDevice.SOURCE_ROTARY_ENCODER),
+				event.isFromSource(InputDevice.SOURCE_MOUSE)) ||
+				(cal == null && (!dashboard.ready() || focusState() == Focus.NATIVE))) {
+			ControllerTrace.add(config, Kind.SCROLL, 0, 0, event.getSource(), event.getAction(), 0, axis,
+					Float.isFinite(delta) ? delta : 0, 0, Command.PASS, focusState(), false, "passed");
+			return super.dispatchGenericMotionEvent(event);
+		}
+		if (delta == 0 || !Float.isFinite(delta)) return super.dispatchGenericMotionEvent(event);
+		int count = detents.steps(event.getDeviceId(), event.getSource(), axis, delta, event.getEventTime());
+		String token = "a" + axis + (delta > 0 ? "+" : "-");
+		Command command = (delta > 0) == (axis == MotionEvent.AXIS_HSCROLL) ? Command.NEXT : Command.PREVIOUS;
+		if (profile == Profile.CUSTOM) command = (cal == null ? config.mapping : cal.learned).getOrDefault(token, command);
+		ControllerTrace.add(config, Kind.SCROLL, 0, 0, event.getSource(), event.getAction(), 0, axis, delta, count,
+				command, focusState(), true, "observed");
+		if (cal != null && !cal.testing()) {
+			// Rotation can only bind navigation; never bind a wheel tick to an activation.
+			if (count != 0 && cal.step < 4) {
+				cal.learn(token);
+				CalibrationSession.changed();
+			}
+		} else {
+			for (int i = 0; i < Math.abs(count); i++) runCommand(command, 0, false);
+		}
+		return true;
+	}
+
+	private void runCommand(Command command, int code, boolean armed) {
+		Calibration cal = CalibrationSession.current;
+		if (cal != null && !cal.testing()) return;
+		if (command == Command.BACK) {
+			if (cal == null) {
+				lastRawBack = SystemClock.uptimeMillis();
+				if (lastRawBack - lastHostBack > 120) {
+					record(Kind.RESULT, command, true, "back_requested");
+					back.run();
+				}
+			}
+			else { cal.feedback = R.string.controller_test_back; CalibrationSession.changed(); }
+			return;
+		}
+		DashboardDom target = dom();
+		if (command == Command.CONFIRM) {
+			Strategy strategy = config.strategy;
+			target.confirm(strategy, outputKey(strategy, code, config.customKey), armed,
+					result -> outcome(command, result, cal));
+		} else {
+			target.move(command, result -> {
+				outcome(command, result, cal);
+				if ("edge".equals(result) && cal == null && !rail.hasFocus()) {
+					target.clear();
+					findViewById(R.id.homeCarBackButton).requestFocus();
+				}
+			});
+		}
+	}
+	private void outcome(Command command, String result, Calibration cal) {
+		record(Kind.RESULT, command, true, result);
+		if (cal == null || sample == null || CalibrationSession.current != cal) return;
+		// Only the embedded practice page has this counter. Never evaluate it on HA.
+		sample.evaluateJavascript("[document.activeElement.id==='b',window.testB===1]", value -> {
+			if (CalibrationSession.current != cal || value == null) return;
+			if (value.startsWith("[true,")) cal.moved = true;
+			if (command == Command.CONFIRM && cal.moved && value.endsWith(",true]")) cal.confirmed = true;
+			CalibrationSession.changed();
+		});
+	}
+	private void keyTrace(KeyEvent e, Command c, boolean consumed, String outcome) {
+		ControllerTrace.add(config, Kind.KEY, e.getKeyCode(), e.getScanCode(), e.getSource(), e.getAction(),
+				e.getRepeatCount(), 0, 0, 0, c, focusState(), consumed, outcome);
+	}
+	private void record(Kind kind, Command c, boolean consumed, String outcome) {
+		ControllerTrace.add(config, kind, 0, 0, 0, 0, 0, 0, 0, 0, c, focusState(), consumed, outcome);
+	}
+	@Override public boolean captureHostBack() {
+		if (!eligible()) return false;
+		Calibration cal = CalibrationSession.current;
+		if (cal == null && config.profile == Profile.LEGACY) return false;
+		record(Kind.HOST_BACK, Command.BACK, true, "observed");
+		if (cal == null) {
+			lastHostBack = SystemClock.uptimeMillis();
+			if (lastHostBack - lastRawBack > 120) back.run();
+			return true;
+		}
+		if (!cal.testing() && Calibration.STEPS[cal.step] == Command.BACK) cal.learn("hostBack");
+		CalibrationSession.changed();
+		return true;
+	}
+	@Override public void onWindowFocusChanged(boolean focused) {
+		super.onWindowFocusChanged(focused);
+		if (!focused && dashboard != null) { dom().clear(); resetGesture(); }
+	}
+	@Override public boolean dispatchTouchEvent(MotionEvent e) {
+		if (observing && e.getActionMasked() == MotionEvent.ACTION_DOWN) resetGesture();
+		return super.dispatchTouchEvent(e);
+	}
+
+	@SuppressLint("SetJavaScriptEnabled")
+	private void showSession() {
+		Calibration cal = CalibrationSession.current;
+		if (cal == null) {
+			removePractice();
+			updateRail();
+			return;
+		}
+		if (sheet == null) {
+			resetGesture();
+			dashboard.clear();
+			sheet = new LinearLayout(getContext());
+			sheet.setOrientation(VERTICAL);
+			sheet.setBackgroundColor(0xff172334);
+			sheet.setClickable(true);
+			sheet.setElevation(32 * getResources().getDisplayMetrics().density);
+			prompt = new TextView(getContext());
+			prompt.setTextColor(0xffffffff);
+			prompt.setTextSize(20);
+			sheet.addView(prompt);
+			sample = new WebView(getContext());
+			sample.setOnTouchListener((v, e) -> true);
+			sample.getSettings().setJavaScriptEnabled(true);
+			sample.getSettings().setAllowFileAccess(false);
+			sample.getSettings().setAllowContentAccess(false);
+			sample.getSettings().setBlockNetworkLoads(true);
+			sheet.addView(sample, new LayoutParams(-1, 0, 1));
+			practice = new DashboardDom(sample, null, true);
+			sample.setWebViewClient(new WebViewClient() {
+				@Override public void onPageFinished(WebView v, String url) {
+					if (v == sample && practice != null) practice.install();
+				}
+			});
+			getChildAt(0).setVisibility(GONE);
+			addView(sheet, 1, new LayoutParams(-1, 0, 1));
+			sample.loadDataWithBaseURL(null, "<meta name='viewport' content='width=device-width'>" +
+				"<style>button{font:24px sans-serif;margin:12px;padding:12px}</style>" +
+				"<button id='a'>Test A</button><button id='b'>Test B</button>" +
+				"<script>window.testB=0;const b=document.getElementById('b');" +
+				"b.onclick=()=>{window.testB++;b.textContent='Selected '+window.testB};" +
+				"b.onpointerup=e=>{if(!e.isTrusted)b.click()};</script>", "text/html", "UTF-8", null);
+			sample.setFocusableInTouchMode(true);
+			sample.requestFocus();
+		}
+		prompt.setText(cal.prompt(getContext()));
+		updateRail();
+	}
+	private void removePractice() {
+		if (sheet == null) return;
+		practice.invalidate();
+		removeView(sheet);
+		getChildAt(0).setVisibility(VISIBLE);
+		sheet.removeView(sample);
+		sample.destroy();
+		sample = null;
+		sheet = null;
+		practice = null;
+		resetGesture();
+	}
+}

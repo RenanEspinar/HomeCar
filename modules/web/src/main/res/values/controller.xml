@@ -1,0 +1,37 @@
+<resources>
+    <string name="controller_title">Physical controller (experimental)</string>
+    <string name="controller_previous">Previous</string>
+    <string name="controller_next">Next</string>
+    <string name="controller_select">Select</string>
+    <string name="controller_profile">Profile · %1$s</string>
+    <string name="controller_strategy">Confirmation · %1$s</string>
+    <string name="controller_output">Output key · %1$s</string>
+    <string name="controller_rail">Show native Previous, Next and Select buttons</string>
+    <string name="controller_calibrate">Calibrate controller</string>
+    <string name="controller_parked">Park the vehicle and open HomeCar on Android Auto. During calibration the car displays an isolated practice surface. Skip inputs the host does not deliver. The session expires after five minutes.</string>
+    <string name="controller_start">Parked · Start practice</string>
+    <string name="controller_skip">Skip this input</string>
+    <string name="controller_save">Save custom profile</string>
+    <string name="controller_diagnostics">Record controller diagnostics in memory</string>
+    <string name="controller_export">Review diagnostic report</string>
+    <string name="controller_share">Share report</string>
+    <string name="controller_duplicate">Already assigned. Try another input, or skip on the phone.</string>
+    <string name="controller_received">Received.</string>
+    <string name="controller_test_move">Move the focus to Test B.</string>
+    <string name="controller_test_select">Select Test B.</string>
+    <string name="controller_test_pass">Test B selected. Save on the phone.</string>
+    <string name="controller_test_back">Back received in practice.</string>
+    <string-array name="controller_steps">
+        <item>Rotate clockwise.</item><item>Rotate counterclockwise.</item><item>Nudge left.</item>
+        <item>Nudge right.</item><item>Press Select briefly.</item><item>Press Back briefly.</item>
+    </string-array>
+    <string-array name="controller_profiles">
+        <item>Automatic</item><item>BMW iDrive</item><item>Mercedes rotary controller</item>
+        <item>Generic rotary controller</item><item>Standard D-Pad</item><item>Custom mapping</item>
+        <item>Legacy compatibility</item>
+    </string-array>
+    <string-array name="controller_strategies">
+        <item>Activate focused DOM control</item><item>Native received key</item><item>DPAD_CENTER</item>
+        <item>ENTER</item><item>SPACE</item><item>DOM pointer down/up</item><item>Custom output key</item>
+    </string-array>
+</resources>
