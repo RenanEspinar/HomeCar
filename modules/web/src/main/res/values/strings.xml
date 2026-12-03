@@ -32,7 +32,7 @@
     <string name="sponsorblock_cat_filler_sub">Aggressive category; disabled by default.</string>
 
     <!-- HOME CAR -->
-    <string name="home_car_check_updates">Buscar actualizaciones en GitHub</string>
+    <string name="home_car_check_updates">Check for updates</string>
     <string name="home_car_back_or_exit">Back or exit HomeCar</string>
     <string name="home_car_server_settings">HomeCar server settings</string>
     <string name="home_car_server_title">Home Assistant server</string>
@@ -42,4 +42,8 @@
     <string name="home_car_server_required">Enter a server address</string>
     <string name="home_car_server_saved">Server saved</string>
     <string name="home_car_server_reset_done">Default server restored</string>
+    <string name="homecar_touch">Touchscreen</string>
+    <string name="homecar_vehicle_control">Vehicle controls</string>
+    <string name="homecar_advanced">Advanced diagnostics</string>
+    <string name="homecar_controller_help">Rotate to scroll, tilt to select, press to activate. Use the vehicle controls only when parked.</string>
 </resources>
