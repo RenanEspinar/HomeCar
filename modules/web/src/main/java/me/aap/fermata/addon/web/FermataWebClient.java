@@ -148,6 +148,12 @@ public class FermataWebClient extends WebViewClientCompat {
 	public boolean shouldOverrideUrlLoading(@NonNull WebView view,
 											@NonNull WebResourceRequest request) {
 		Uri target = request.getUrl();
+		if ("https://homecar.invalid/retry".equals(target.toString()) &&
+				WebBrowserAddon.ERROR_ASSET.equals(view.getUrl()) &&
+				view instanceof FermataWebView browser && browser.getAddon() != null) {
+			browser.loadUrl(browser.getAddon().getHomeUrl());
+			return true;
+		}
 		String scheme = target.getScheme();
 
 		if ((scheme == null)
@@ -197,5 +203,12 @@ public class FermataWebClient extends WebViewClientCompat {
 		}
 
 		super.onReceivedError(view, request, error);
+		if (request.isForMainFrame() && view.getClass() == FermataWebView.class &&
+				("https".equals(request.getUrl().getScheme()) || "http".equals(request.getUrl().getScheme()))) {
+			view.post(() -> {
+				String current = view.getUrl();
+				if (request.getUrl().toString().equals(current)) view.loadUrl(WebBrowserAddon.ERROR_ASSET);
+			});
+		}
 	}
 }
