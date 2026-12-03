@@ -94,6 +94,42 @@ def main():
           f'private const val AUTH_CALLBACK = "{CALLBACK}"')
     patch(vm,'url.scheme == AUTH_CALLBACK_SCHEME && url.host == AUTH_CALLBACK_HOST',
           'url.scheme == AUTH_CALLBACK_SCHEME && url.host == AUTH_CALLBACK_HOST && url.encodedPath == "/HomeCar/auth-callback" && (url.port == -1 || url.port == 443)')
+    patch(vm,'    private val webViewClient = SuspendLazy {',
+          '    private val homeCarOAuthState = java.util.UUID.randomUUID().toString()\n'
+          '    private var homeCarOAuthConsumed = false\n'
+          '    private val webViewClient = SuspendLazy {')
+    patch(vm,'                    .addEncodedQueryParameter("redirect_uri", AUTH_CALLBACK)',
+          '                    .addEncodedQueryParameter("redirect_uri", AUTH_CALLBACK)\n'
+          '                    .addQueryParameter("state", homeCarOAuthState)')
+    patch(vm,'            if (!code.isNullOrBlank()) {',
+          '            if (!homeCarOAuthConsumed && url.getQueryParameter("state") == homeCarOAuthState && !code.isNullOrBlank()) {\n'
+          '                homeCarOAuthConsumed = true')
+    patch(vm,'                false // Not intercepted: Auth code missing',
+          '                true // Reject incomplete, replayed or mismatched callbacks without navigating.')
+    patch(vm,'        } else if (url.host != rawHttpUrl?.host) {',
+          '        } else if (url.host == AUTH_CALLBACK_HOST && url.encodedPath?.startsWith("/HomeCar/auth-callback") == true) {\n'
+          '            true // Never forward malformed HomeCar callbacks to external browsers.\n'
+          '        } else if (url.host != rawHttpUrl?.host) {')
+    client=APP+"kotlin/io/homeassistant/companion/android/util/HAWebViewClient.kt"
+    patch(client,'        return request?.url?.let { onUrlIntercepted?.invoke(it, isTLSClientAuthNeeded) } ?: false',
+          '''        val uri = request?.url
+        if (uri?.host == "renanespinar.github.io" && uri.encodedPath?.startsWith("/HomeCar/auth-callback") == true) {
+            if (request?.isForMainFrame == true) onUrlIntercepted?.invoke(uri, isTLSClientAuthNeeded)
+            return true
+        }
+        return request?.url?.let { onUrlIntercepted?.invoke(it, isTLSClientAuthNeeded) } ?: false''')
+    patch(client,'    override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {',
+          '''    override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
+        val uri = request?.url
+        if (uri?.host == "renanespinar.github.io" && uri.encodedPath?.startsWith("/HomeCar/auth-callback") == true) {
+            // Defense in depth: never fetch our OAuth callback from the public web.
+            return WebResourceResponse("text/plain", "UTF-8", 403, "Blocked", emptyMap(),
+                java.io.ByteArrayInputStream(ByteArray(0)))
+        }
+        return super.shouldInterceptRequest(view, request)
+    }
+
+    override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {''')
     patch(APP+"AndroidManifest.xml",'android:label="@string/app_name"','android:label="@string/homecar_app_name"')
     patch(APP+"AndroidManifest.xml",'android:icon="@mipmap/ic_launcher"','android:icon="@drawable/homecar_launcher"')
     patch(APP+"AndroidManifest.xml",'android:roundIcon="@mipmap/ic_launcher_round"','android:roundIcon="@drawable/homecar_launcher"')
@@ -153,18 +189,27 @@ def main():
         patch(full,'        <meta-data android:name="io.sentry.auto-init" android:value="false" />',
               '''        <meta-data android:name="io.sentry.auto-init" android:value="false" />
         <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
-        <meta-data android:name="firebase_analytics_collection_enabled" android:value="false" />''')
+        <meta-data android:name="firebase_analytics_collection_enabled" android:value="false" />
+        <provider android:name="com.google.firebase.provider.FirebaseInitProvider" tools:node="remove" />''')
         config=json.loads((dest/".github/mock-google-services.json").read_text(encoding="utf-8"))
         for client in config["client"]:
             item=client["client_info"]["android_client_info"]
             item["package_name"]=item["package_name"].replace("io.homeassistant.companion.android",PACKAGE)
-        (dest/"app/google-services.json").write_text(json.dumps(config,indent=2),encoding="utf-8")
+        for module_name in ("app", "wear", "automotive"):
+            (dest/module_name/"google-services.json").write_text(json.dumps(config,indent=2),encoding="utf-8")
     else:
         config=json.loads(args.firebase_config.read_text(encoding="utf-8"))
         names={c["client_info"]["android_client_info"]["package_name"] for c in config.get("client",[])}
         if PACKAGE+".debug" not in names:
             raise RuntimeError("Firebase configuration must include the independent debug application ID.")
         shutil.copyfile(args.firebase_config,dest/"app/google-services.json")
+        # Other upstream modules are configured by Gradle but are not distributed here.
+        mock=json.loads((dest/".github/mock-google-services.json").read_text(encoding="utf-8"))
+        for client in mock["client"]:
+            item=client["client_info"]["android_client_info"]
+            item["package_name"]=item["package_name"].replace("io.homeassistant.companion.android",PACKAGE)
+        for module_name in ("wear", "automotive"):
+            (dest/module_name/"google-services.json").write_text(json.dumps(mock,indent=2),encoding="utf-8")
     push=args.push_url or "https://homecar.invalid/push-disabled"
     rate=args.rate_limit_url or "https://homecar.invalid/rate-limit-disabled"
     patch("gradle.properties","homeAssistantAndroidPushUrl=https://mobile-apps.home-assistant.io/api/sendPush/android/v1",
@@ -183,6 +228,9 @@ def main():
     shutil.copytree(HERE/"overlay",dest,dirs_exist_ok=True)
     java_dir=dest/"app/src/full/java/me/aap/fermata/addon/web/input"
     shutil.copyfile(SOURCE/"java/me/aap/fermata/addon/web/input/PressTracker.java",java_dir/"PressTracker.java")
+    # Compile only the phone app; Automotive reuses full Kotlin sources and is out of scope.
+    # Use a module-local copy of the projection code and exclude it from Automotive source reuse.
+    # No upstream checkout files are overwritten in place.
     raw=dest/APP/"res/raw"
     raw.mkdir(parents=True,exist_ok=True)
     shutil.copyfile(SOURCE/"res/raw/homecar_controller.js",raw/"homecar_controller.js")
