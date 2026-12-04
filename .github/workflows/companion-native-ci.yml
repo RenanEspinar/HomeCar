@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
-      VERSION_CODE: '281'
+      VERSION_CODE: '282'
     steps:
       - name: Checkout isolated development branch
         uses: actions/checkout@v4
@@ -42,6 +42,9 @@ jobs:
           sdkmanager "platforms;android-37.2" "build-tools;37.0.0" "platform-tools"
           test -d "$ANDROID_HOME/platforms/android-37.2"
 
+      - name: Test external auth bootstrap
+        run: node integrations/companion-native/test-projection-auth.cjs
+
       - name: Prepare pinned native source
         run: |
           python3 -m py_compile integrations/companion-native/prepare.py
@@ -64,19 +67,19 @@ jobs:
           BT="$ANDROID_HOME/build-tools/37.0.0"
           "$BT/apksigner" verify --verbose --print-certs "$APK"
           "$BT/aapt2" dump badging "$APK" > apk-badging.txt
-          grep -F "name='com.renanespinar.homecar.companion.debug' versionCode='281'" apk-badging.txt
+          grep -F "name='com.renanespinar.homecar.companion.debug' versionCode='282'" apk-badging.txt
           "$BT/aapt2" dump xmltree "$APK" --file AndroidManifest.xml > apk-manifest.txt
           grep -F "me.aap.fermata.addon.web.input.HomeCarProjectionService" apk-manifest.txt
           if grep -F "vehicle.HaCarAppService" apk-manifest.txt; then exit 1; fi
           grep -F "android:intentMatchingFlags" apk-manifest.txt
           mkdir -p dist
-          cp "$APK" dist/HomeCar-2.0.0-alpha.8-native-test.apk
+          cp "$APK" dist/HomeCar-2.0.0-alpha.9-native-test.apk
           (cd dist && sha256sum *.apk > SHA256SUMS.txt)
 
       - name: Upload experimental artifact only (never publish a release)
         uses: actions/upload-artifact@v4
         with:
-          name: HomeCar-Companion-alpha8-debug
+          name: HomeCar-Companion-alpha9-debug
           path: ${{ runner.temp }}/homecar-native/dist/
           if-no-files-found: error
           retention-days: 7

@@ -122,18 +122,39 @@ class ProjectionAuthBridge(
                         window.externalAuthRevokeToken(false);
                     }
                 };
+                // ExternalMessaging.attach() awaits config/get before requesting a token.
+                // Advertise only the capabilities implemented in this projection.
+                const bus = (msg) => {
+                    if (!msg || !Number.isSafeInteger(msg.id)) return;
+                    if (msg.type === "config/get") {
+                        const response = {
+                            id: msg.id, type: "result", success: true,
+                            result: {hasSplashscreen:false, hasSettingsScreen:false, hasSidebar:false}
+                        };
+                        queueMicrotask(() => {
+                            if (typeof window.externalBus === "function") window.externalBus(response);
+                        });
+                    } else if (["entity/add_to/get_actions", "matter/share_device", "webrtc/stream/start"].includes(msg.type)) {
+                        const response = {id:msg.id,type:"result",success:false,
+                            error:{code:"unsupported",message:"Not supported in HomeCar projection"}};
+                        queueMicrotask(() => {
+                            if (typeof window.externalBus === "function") window.externalBus(response);
+                        });
+                    }
+                };
                 const send = (raw) => {
                     try {
                         const msg = JSON.parse(raw);
                         if (msg.type === "getExternalAuth" || msg.type === "revokeExternalAuth")
                             bridge.postMessage(JSON.stringify(msg));
+                        else if (msg.type === "externalBus") bus(msg.payload);
                     } catch (_) {}
                 };
                 window.externalAppV2 = { postMessage: send };
                 window.externalApp = {
                     getExternalAuth: raw => send(JSON.stringify({type:"getExternalAuth", payload:JSON.parse(raw)})),
                     revokeExternalAuth: raw => send(JSON.stringify({type:"revokeExternalAuth", payload:JSON.parse(raw)})),
-                    externalBus: () => {}
+                    externalBus: raw => { try { bus(JSON.parse(raw)); } catch (_) {} }
                 };
             })();
         """.trimIndent()
