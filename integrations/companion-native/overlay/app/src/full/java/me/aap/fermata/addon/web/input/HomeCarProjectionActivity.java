@@ -48,18 +48,19 @@ public final class HomeCarProjectionActivity extends CarActivity {
         root.setBackgroundColor(0xff0b1422);
         status = new TextView(HomeCarProjectionActivity.this);
         status.setTextColor(Color.WHITE);
-        status.setText("HomeCar experimental dashboard — parked testing only");
+        status.setText("Connecting to Home Assistant…");
         status.setPadding(20,20,20,20);
         root.addView(status);
         setContentView(root);
         gate = HomeCarIntegration.resolve(HomeCarProjectionActivity.this, url -> {
             if (disposed) return;
-            if (url == null) { status.setText("Configure an HTTPS dashboard in HomeCar phone settings."); return; }
+            if (url == null) { status.setText("Connect to a registered Home Assistant server with an HTTPS frontend in the phone app."); return; }
             try {
                 origin = origin(url);
                 script = readScript();
                 createWeb(url);
             } catch (Exception ignored) {
+                status.setVisibility(android.view.View.VISIBLE);
                 status.setText("Dashboard initialization failed. Open the phone settings.");
             }
         });
@@ -104,7 +105,7 @@ public final class HomeCarProjectionActivity extends CarActivity {
             }
             @Override public void onPageStarted(WebView v, String u, android.graphics.Bitmap icon) {
                 ready = false; generation++; tracker.reset();
-                if (!allowed(u)) { v.stopLoading(); status.setText("External navigation blocked."); }
+                if (!allowed(u)) { v.stopLoading(); status.setVisibility(android.view.View.VISIBLE); status.setText("External navigation blocked."); }
             }
             @Override public void onPageFinished(WebView v, String u) {
                 if (!allowed(u) || disposed) return;
@@ -114,11 +115,11 @@ public final class HomeCarProjectionActivity extends CarActivity {
                         "return !!window.homeCarController;})()", value -> {
                     if (!disposed && page == generation) ready = "true".equals(value);
                 });
-                status.setText("HomeCar · experimental dashboard");
+                status.setVisibility(android.view.View.GONE);
                 v.requestFocus();
             }
             @Override public void onReceivedError(WebView v, WebResourceRequest req, WebResourceError err) {
-                if (req.isForMainFrame()) { ready=false; status.setText("Connection failed. Check the phone settings."); }
+                if (req.isForMainFrame()) { ready=false; status.setVisibility(android.view.View.VISIBLE); status.setText("Connection failed. Check the phone settings."); }
             }
         });
         root.addView(web,new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,0,1));

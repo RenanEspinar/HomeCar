@@ -41,7 +41,7 @@ def note(path):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--destination", type=Path, default=ROOT/"build"/"native-companion-alpha2")
+    parser.add_argument("--destination", type=Path, default=ROOT/"build"/"native-companion-alpha3")
     parser.add_argument("--firebase-config", type=Path)
     parser.add_argument("--push-url")
     parser.add_argument("--rate-limit-url")
@@ -64,7 +64,7 @@ def main():
         raise RuntimeError(f"Destination already exists: {dest}; choose a new empty directory.")
     dest.parent.mkdir(parents=True,exist_ok=True)
     subprocess.run(["git","clone","--no-hardlinks",str(vendor),str(dest)],check=True)
-    git(dest,"checkout","-b","homecar-native-alpha2",UPSTREAM)
+    git(dest,"checkout","-b","homecar-native-alpha3",UPSTREAM)
     touched = []
     def patch(rel,old,new):
         p=dest/rel
@@ -74,7 +74,7 @@ def main():
     patch("build-logic/convention/src/main/kotlin/AndroidApplicationConventionPlugin.kt",
           "applicationId = APPLICATION_ID", f'applicationId = "{PACKAGE}"')
     patch("app/build.gradle.kts", '    useLibrary("android.car")',
-          '    useLibrary("android.car")\n\n    defaultConfig {\n        versionName = "2.0.0-alpha.2"\n        versionCode = 275\n    }')
+          '    useLibrary("android.car")\n\n    defaultConfig {\n        versionName = "2.0.0-alpha.3"\n        versionCode = 276\n    }')
     patch("app/build.gradle.kts", '    "fullImplementation"(libs.car.projected)',
           '    "fullImplementation"(libs.car.projected)\n    "fullImplementation"(files("libs/homecar-aauto.aar"))')
     patch(COMMON+"data/integration/impl/IntegrationRepositoryImpl.kt",
@@ -137,27 +137,27 @@ def main():
     patch(settings,'        setPreferencesFromResource(R.xml.preferences, rootKey)',
           '''        setPreferencesFromResource(R.xml.preferences, rootKey)
         if (BuildConfig.FLAVOR == "full") {
-            val homeCar = Preference(requireContext()).apply {
-                key = "homecar_projection"
-                title = "HomeCar vehicle controls"
-                summary = "Dashboard and OEM profiles (experimental)"
-                order = -100
-                setOnPreferenceClickListener {
-                    lifecycleScope.launch {
-                        io.homeassistant.companion.android.homecar.HomeCarIntegration.show(requireActivity())
-                    }
-                    true
-                }
+            preferenceScreen?.let {
+                io.homeassistant.companion.android.homecar.HomeCarIntegration.addPreferences(requireContext(), it)
             }
-            preferenceScreen?.addPreference(homeCar)
         }''')
+    patch(settings, '(BuildConfig.FLAVOR == "full" || isAutomotive)', 'isAutomotive')
     full="app/src/full/AndroidManifest.xml"
+    manifest = dest/full
+    content = manifest.read_text(encoding="utf-8")
+    content, removed = re.subn(r'        <service\s+android:name="\.vehicle\.HaCarAppService"[^>]*>.*?</service>\s*', '\n        ', content, flags=re.S)
+    if removed != 1:
+        raise RuntimeError("Expected exactly one Companion car service")
+    manifest.write_text(content, encoding="utf-8")
+    touched.append(manifest)
+    patch(full,'android:value="1"/>\n        <meta-data\n            android:name="com.google.android.gms.car.application"',
+          'android:value="5"/>\n        <meta-data\n            android:name="com.google.android.gms.car.application"')
     patch(full,'        <meta-data android:name="io.sentry.auto-init" android:value="false" />',
           '''        <meta-data android:name="io.sentry.auto-init" android:value="false" />
         <service android:name="me.aap.fermata.addon.web.input.HomeCarProjectionService"
             android:label="@string/homecar_projection_name"
             android:icon="@drawable/homecar_launcher"
-            android:enabled="false" android:exported="true"
+            android:enabled="true" android:exported="true"
             tools:ignore="ExportedService">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -165,7 +165,8 @@ def main():
                 <category android:name="com.google.android.gms.car.category.CATEGORY_PROJECTION_OEM" />
             </intent-filter>
         </service>''')
-    # Both car modes coexist as distinct entries; the template service remains the default.
+    descriptor = dest/APP/"res/xml/automotive_app_desc.xml"
+    shutil.copyfile(ROOT/"fermata/src/auto/res/xml/automotive_app_desc.xml", descriptor)
     # Use local persistent websocket delivery by default until the owner provisions a relay.
     if not own_push:
         ws=APP+"kotlin/io/homeassistant/companion/android/websocket/WebsocketManager.kt"

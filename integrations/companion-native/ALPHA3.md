@@ -1,0 +1,5 @@
+# Alpha 3: single HomeCar car entry
+The generated full Companion phone application retains onboarding, registered server data and phone services.
+The upstream template car service is removed from the generated manifest, its phone favorites category hidden, and the existing RC4 projection descriptor is used. HomeCar projection is enabled in the manifest; no opt-in dialog is needed. Host compatibility and driving-state behavior remain unverified; test only parked. No host restriction is changed.
+On first entry the active registered HTTPS external server opens /lovelace, with an optional dashboard path and touchscreen/BMW/Mercedes preferences in the normal phone settings. A previously saved valid dashboard URL is respected. The renderer does not copy authentication tokens; separate frontend login may be needed. The projection adapter reuses the RC4 DOM script and PressTracker but is not a complete port of RC4's original native view hierarchy or controller engine.
+Version 276, 2.0.0-alpha.3. No release publication. Verify APK manifest contains the HomeCar service and not HaCarAppService; compilation and device testing are separate.
