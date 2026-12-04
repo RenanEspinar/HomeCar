@@ -16,12 +16,14 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import com.google.android.apps.auto.sdk.CarActivity;
 import io.homeassistant.companion.android.homecar.HomeCarIntegration;
+import io.homeassistant.companion.android.homecar.ProjectionAuthBridge;
+import android.view.ContextThemeWrapper;
 import org.json.JSONObject;
 import kotlinx.coroutines.Job;
 import static me.aap.fermata.addon.web.input.InputPolicy.Command;
 
 /**
- * Standalone adapter for the RC4 DOM engine. No native auth bridge is exposed.
+ * Standalone adapter for the RC4 DOM engine with origin-scoped Companion authentication.
  * The upstream Companion app owns phone onboarding, sensor and notification services.
  * Experimental parked testing only: not a verified production car UI.
  */
@@ -33,6 +35,7 @@ public final class HomeCarProjectionActivity extends CarActivity {
     private String origin;
     private String script;
     private Job gate;
+    private ProjectionAuthBridge authBridge;
     private boolean disposed, ready;
     private int generation;
     private long lastBack = -1000;
@@ -50,15 +53,14 @@ public final class HomeCarProjectionActivity extends CarActivity {
         status.setPadding(20,20,20,20);
         root.addView(status);
         setContentView(root);
-        gate = HomeCarIntegration.resolve(HomeCarProjectionActivity.this, (url, controllerScript) -> {
+        gate = HomeCarIntegration.resolve(HomeCarProjectionActivity.this, config -> {
             if (disposed) return;
-            if (url == null) { status.setText("Connect to a registered Home Assistant server with an HTTPS frontend in the phone app."); return; }
+            if (config == null) { status.setText("Connect to Home Assistant in the phone app. Projection requires an authenticated HTTPS server without app lock."); return; }
             try {
-                origin = origin(url);
-                if (controllerScript == null) throw new IllegalStateException("Controller resource unavailable");
-                script = controllerScript;
+                origin = origin(config.getUrl());
+                script = config.getScript();
                 android.util.Log.i("HomeCarProjection", "Creating dashboard WebView");
-                createWeb(url);
+                createWeb(config);
             } catch (Exception error) {
                 android.util.Log.e("HomeCarProjection", "Dashboard initialization failed: " + error.getClass().getSimpleName());
                 status.setVisibility(android.view.View.VISIBLE);
@@ -79,9 +81,18 @@ public final class HomeCarProjectionActivity extends CarActivity {
     private boolean allowed(String url) { return origin != null && origin.equals(origin(url)); }
 
     @SuppressLint("SetJavaScriptEnabled")
-    private void createWeb(String url) {
+    private void createWeb(HomeCarIntegration.ProjectionConfig config) {
+        String url = config.getUrl();
         if (!allowed(url)) return;
-        web = new WebView(HomeCarProjectionActivity.this);
+        int theme = config.getDark() ? android.R.style.Theme_Material_NoActionBar :
+                android.R.style.Theme_Material_Light_NoActionBar;
+        ContextThemeWrapper themed = new ContextThemeWrapper(HomeCarProjectionActivity.this, theme);
+        root.setBackgroundColor(config.getDark() ? 0xff121212 : Color.WHITE);
+        status.setTextColor(config.getDark() ? Color.WHITE : Color.BLACK);
+        web = new WebView(themed);
+        web.setBackgroundColor(config.getDark() ? 0xff121212 : Color.WHITE);
+        authBridge = new ProjectionAuthBridge(getApplicationContext(), config, origin);
+        if (!authBridge.attach(web)) throw new IllegalStateException("Secure auth bridge unavailable");
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
         web.getSettings().setAllowFileAccess(false);
@@ -114,7 +125,7 @@ public final class HomeCarProjectionActivity extends CarActivity {
             }
         });
         root.addView(web,new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,0,1));
-        web.loadUrl(url);
+        web.loadUrl(Uri.parse(url).buildUpon().appendQueryParameter("external_auth", "1").build().toString());
         android.util.Log.i("HomeCarProjection", "Dashboard navigation requested");
     }
 
@@ -172,6 +183,7 @@ public final class HomeCarProjectionActivity extends CarActivity {
         disposed=true;
         ready=false;
         if (gate!=null) gate.cancel(null);
+        if (authBridge!=null) authBridge.close();
         tracker.reset();
         if (web!=null) { root.removeView(web); web.stopLoading(); web.destroy(); web=null; }
         super.onDestroy();

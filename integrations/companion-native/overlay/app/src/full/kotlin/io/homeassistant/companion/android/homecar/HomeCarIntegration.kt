@@ -10,7 +10,12 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import io.homeassistant.companion.android.common.data.servers.ServerManager
-import java.util.function.BiConsumer
+import java.util.function.Consumer
+import android.content.res.Configuration
+import android.content.res.Resources
+import io.homeassistant.companion.android.common.data.prefs.PrefsRepository
+import io.homeassistant.companion.android.common.data.prefs.NightModeTheme
+import io.homeassistant.companion.android.common.data.authentication.SessionState
 import io.homeassistant.companion.android.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -23,13 +28,16 @@ import timber.log.Timber
 object HomeCarIntegration {
     private const val PREFS = "homecar_native_projection"
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-    private fun servers(context: Context): ServerManager =
-        EntryPointAccessors.fromApplication(context.applicationContext, Dependencies::class.java).serverManager()
+    private fun dependencies(context: Context): Dependencies =
+        EntryPointAccessors.fromApplication(context.applicationContext, Dependencies::class.java)
+    internal fun servers(context: Context): ServerManager = dependencies(context).serverManager()
+    data class ProjectionConfig(val serverId: Int, val url: String, val script: String, val dark: Boolean)
 
     @EntryPoint
     @InstallIn(SingletonComponent::class)
     interface Dependencies {
         fun serverManager(): ServerManager
+        fun prefsRepository(): PrefsRepository
     }
 
     private fun validatedUrl(raw: String): String? {
@@ -50,45 +58,44 @@ object HomeCarIntegration {
     fun diagnostics(context: Context): Boolean = prefs(context).getBoolean("diagnostics", false)
 
     @JvmStatic
-    fun resolve(context: Context, callback: BiConsumer<String?, String?>): Job = CoroutineScope(Dispatchers.Main.immediate).launch {
+    fun resolve(context: Context, callback: Consumer<ProjectionConfig?>): Job = CoroutineScope(Dispatchers.Main.immediate).launch {
         val app = context.applicationContext
         val result = withContext(Dispatchers.IO) {
             try {
-            val manager = servers(app)
-            val server = manager.getServer()
-            if (server == null || !server.connection.isRegistered) null
-            else {
+                val manager = servers(app)
+                val server = manager.getServer() ?: return@withContext null
+                if (!server.connection.isRegistered) return@withContext null
+                val auth = manager.authenticationRepository(server.id)
+                // Do not silently bypass Companion's biometric/app lock.
+                if (auth.isLockEnabledRaw() || auth.getSessionState() != SessionState.CONNECTED) return@withContext null
                 val p = prefs(app)
                 val saved = validatedUrl(p.getString("url", "").orEmpty())
-                val active = validatedUrl(manager.connectionStateProvider().getExternalUrl()?.toString().orEmpty())
+                val active = validatedUrl(manager.connectionStateProvider(server.id).getExternalUrl()?.toString().orEmpty())
                     ?: validatedUrl(server.connection.externalUrl)
                 val path = p.getString("dashboard_path", "/lovelace").orEmpty()
                 val target = if (p.contains("dashboard_path") || saved == null ||
                     !server.connection.isFrontendUrl(saved)) {
                     active?.let { base ->
-                        val uri = Uri.parse(base)
-                        uri.buildUpon().encodedPath(path.takeIf(::validPath) ?: "/lovelace")
+                        Uri.parse(base).buildUpon().encodedPath(path.takeIf(::validPath) ?: "/lovelace")
                             .clearQuery().fragment(null).build().toString()
                     }
                 } else saved
-                target?.takeIf { server.connection.isFrontendUrl(it) }
-            }
+                if (target == null || !server.connection.isFrontendUrl(target)) return@withContext null
+                val script = app.resources.openRawResource(R.raw.homecar_controller).bufferedReader(Charsets.UTF_8).use { it.readText() }
+                val dark = when (dependencies(app).prefsRepository().getCurrentNightModeTheme()) {
+                    NightModeTheme.DARK -> true
+                    NightModeTheme.LIGHT -> false
+                    else -> Resources.getSystem().configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+                }
+                ProjectionConfig(server.id, target, script, dark)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Timber.e("HomeCar server resolution failed: %s", e.javaClass.simpleName)
+                Timber.e("HomeCar projection preparation failed: %s", e.javaClass.simpleName)
                 null
             }
         }
-        val script = if (result == null) null else withContext(Dispatchers.IO) {
-            try {
-                app.resources.openRawResource(R.raw.homecar_controller).bufferedReader(Charsets.UTF_8).use { it.readText() }
-            } catch (e: Exception) {
-                Timber.e("HomeCar controller resource failed: %s", e.javaClass.simpleName)
-                null
-            }
-        }
-        callback.accept(result, script)
+        callback.accept(result)
     }
 
     fun addPreferences(context: Context, group: PreferenceGroup) {
