@@ -10,9 +10,13 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.RadioGroup
-import androidx.appcompat.app.AlertDialog
+import android.app.AlertDialog
+import android.view.ContextThemeWrapper
+import android.widget.ScrollView
+import android.widget.Toast
 import androidx.fragment.app.FragmentActivity
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import androidx.lifecycle.Lifecycle
+import timber.log.Timber
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -77,31 +81,45 @@ object HomeCarIntegration {
     }
 
     suspend fun show(activity: FragmentActivity) {
+        try {
+            showInternal(activity)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.e("HomeCar settings failed: %s", e.javaClass.simpleName)
+            if (!activity.isFinishing && !activity.isDestroyed) {
+                Toast.makeText(activity, "HomeCar settings error: " + e.javaClass.simpleName, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private suspend fun showInternal(activity: FragmentActivity) {
         val server = servers(activity).getServer()
-        if (activity.isFinishing || activity.isDestroyed) return
+        if (activity.isFinishing || activity.isDestroyed || !activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return
+        val dialogContext = ContextThemeWrapper(activity, android.R.style.Theme_DeviceDefault_Dialog_Alert)
         if (server == null || !server.connection.isRegistered) {
-            MaterialAlertDialogBuilder(activity).setTitle("HomeCar")
+            AlertDialog.Builder(dialogContext).setTitle("HomeCar")
                 .setMessage("Register a Home Assistant server in Companion first.")
                 .setPositiveButton(android.R.string.ok, null).show()
             return
         }
         val p = prefs(activity)
-        val layout = LinearLayout(activity).apply {
+        val layout = LinearLayout(dialogContext).apply {
             orientation = LinearLayout.VERTICAL
             val pad = (20 * resources.displayMetrics.density).toInt()
             setPadding(pad, pad / 2, pad, 0)
         }
-        val url = EditText(activity).apply {
+        val url = EditText(dialogContext).apply {
             setSingleLine(true)
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI
             hint = "HTTPS dashboard URL"
             setText(p.getString("url", server.connection.externalUrl))
         }
         layout.addView(url)
-        val modes = RadioGroup(activity).apply { orientation = RadioGroup.VERTICAL }
+        val modes = RadioGroup(dialogContext).apply { orientation = RadioGroup.VERTICAL }
         val ids = listOf("LEGACY", "BMW", "MERCEDES")
         listOf("Touchscreen", "BMW iDrive", "Mercedes-Benz COMAND").forEachIndexed { i, label ->
-            val button = RadioButton(activity).apply {
+            val button = RadioButton(dialogContext).apply {
                 id = android.view.View.generateViewId()
                 text = label
             }
@@ -110,28 +128,33 @@ object HomeCarIntegration {
         }
         if (modes.checkedRadioButtonId == -1) modes.check(modes.getChildAt(0).id)
         layout.addView(modes)
-        val enable = CheckBox(activity).apply {
+        val enable = CheckBox(dialogContext).apply {
             text = "Enable experimental dashboard service (parked lab testing only)"
             isChecked = p.getBoolean("enabled", false)
         }
         layout.addView(enable)
-        val trace = CheckBox(activity).apply {
+        val trace = CheckBox(dialogContext).apply {
             text = "Record controller event diagnostics in memory"
             isChecked = diagnostics(activity)
         }
         layout.addView(trace)
 
-        val dialog = MaterialAlertDialogBuilder(activity)
+        val dialog = AlertDialog.Builder(dialogContext)
             .setTitle("HomeCar vehicle controls")
             .setMessage("The official Android Auto controls remain available. The experimental dashboard requires HTTPS on your registered server and may require a separate web login. Do not use it while driving; driving-state enforcement and OEM compatibility are not verified.")
-            .setView(layout)
+            .setView(ScrollView(dialogContext).apply { addView(layout) })
             .setNegativeButton(android.R.string.cancel, null)
             .setNeutralButton("Share diagnostics") { _, _ ->
-                activity.startActivity(Intent.createChooser(
-                    Intent(Intent.ACTION_SEND).setType("text/plain")
-                        .putExtra(Intent.EXTRA_TEXT, me.aap.fermata.addon.web.input.HomeCarDiagnostics.export()),
-                    "HomeCar controller diagnostics",
-                ))
+                try {
+                    activity.startActivity(Intent.createChooser(
+                        Intent(Intent.ACTION_SEND).setType("text/plain")
+                            .putExtra(Intent.EXTRA_TEXT, me.aap.fermata.addon.web.input.HomeCarDiagnostics.export()),
+                        "HomeCar controller diagnostics",
+                    ))
+                } catch (e: Exception) {
+                    Timber.e("HomeCar diagnostics share failed: %s", e.javaClass.simpleName)
+                    Toast.makeText(activity, "Unable to share diagnostics", Toast.LENGTH_SHORT).show()
+                }
             }
             .setPositiveButton("Save", null)
             .create()
@@ -142,7 +165,7 @@ object HomeCarIntegration {
                     url.error = "Use an HTTPS URL on this registered server, without query parameters or credentials."
                     return@setOnClickListener
                 }
-                val selected = modes.indexOfChild(modes.findViewById(modes.checkedRadioButtonId))
+                val selected = (0 until modes.childCount).firstOrNull { modes.getChildAt(it).id == modes.checkedRadioButtonId } ?: 0
                 val component = ComponentName(activity, HomeCarProjectionService::class.java)
                 try {
                     // Commit before publishing the component state; failure disables it.
@@ -158,7 +181,8 @@ object HomeCarIntegration {
                     )
                     if (!trace.isChecked) me.aap.fermata.addon.web.input.HomeCarDiagnostics.clear()
                     dialog.dismiss()
-                } catch (_: Exception) {
+                } catch (e: Exception) {
+                    Timber.e("HomeCar settings save failed: %s", e.javaClass.simpleName)
                     p.edit().putBoolean("enabled", false).apply()
                     enable.error = "Unable to save projection settings"
                 }
