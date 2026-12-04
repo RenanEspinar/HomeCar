@@ -93,7 +93,19 @@ class ProjectionAuthBridge(
             ) return null
             val auth = manager.authenticationRepository(config.serverId)
             if (auth.isLockEnabledRaw() || auth.getSessionState() != SessionState.CONNECTED) return null
-            auth.retrieveExternalAuthentication(force)
+            val raw = JSONObject(auth.retrieveExternalAuthentication(force))
+            // Enforce the response contract at the native boundary, even if
+            // upstream changes its external-auth response in the future.
+            val token = raw.optString("access_token", "")
+            val expires = raw.optLong("expires_in", -1L)
+            if (token.isBlank() || expires <= 0L) return null
+            // A refresh can suspend; re-check the selected server and lock.
+            val current = manager.getServer() ?: return null
+            if (current.id != config.serverId || !current.connection.isRegistered ||
+                !current.connection.isFrontendUrl(config.url) ||
+                auth.isLockEnabledRaw() || auth.getSessionState() != SessionState.CONNECTED
+            ) return null
+            JSONObject().put("access_token", token).put("expires_in", expires).toString()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

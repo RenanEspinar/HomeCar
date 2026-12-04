@@ -40,6 +40,19 @@ async function test(legacy) {
   const unsupported = await request({type:"webrtc/stream/start",id:2});
   assert.equal(unsupported.success,false);
   assert.equal(nativeRequests.length,1);
+  const revokePromise = new Promise(resolve => {
+    window.externalAuthRevokeToken = ok => resolve(ok);
+  });
+  if (legacy) window.externalApp.revokeExternalAuth(JSON.stringify({callback:"externalAuthRevokeToken"}));
+  else window.externalAppV2.postMessage(JSON.stringify({type:"revokeExternalAuth",payload:{callback:"externalAuthRevokeToken"}}));
+  assert.equal(nativeRequests.length,2);
+  window.homeCarNativeAuth.onmessage({data:JSON.stringify({kind:"revoke",ok:false})});
+  assert.equal(await revokePromise,false);
+  window.externalAppV2.postMessage(JSON.stringify({type:"unknown",payload:{}}));
+  assert.equal(nativeRequests.length,2);
+  const child = {top:{},homeCarNativeAuth:{postMessage:()=>{throw Error("child frame sent message")}}};
+  vm.runInNewContext(script,{window:child,queueMicrotask});
+  assert.equal(child.externalAppV2,undefined);
 }
 (async()=>{
   const timeout = setTimeout(()=>{throw new Error("bootstrap timed out")},3000);

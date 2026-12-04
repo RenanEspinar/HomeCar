@@ -1,0 +1,80 @@
+name: HomeCar security candidate audit
+
+on:
+  push:
+    branches: [security/hardening-v2]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    if: github.ref == 'refs/heads/security/hardening-v2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: android-actions/setup-android@v4
+      - name: Install pinned SDK
+        run: sdkmanager "platforms;android-37.2" "build-tools;37.0.0" "platform-tools"
+      - name: Projection JavaScript regression checks
+        run: node integrations/companion-native/test-projection-auth.cjs
+      - name: Prepare pinned native source within checkout
+        run: |
+          python3 -m py_compile integrations/companion-native/prepare.py
+          python3 integrations/companion-native/prepare.py --destination "${{ github.workspace }}/build/security-native"
+          mkdir -p "$RUNNER_TEMP/security-evidence"
+      - name: Initialize CodeQL for compiled native code
+        uses: github/codeql-action/init@v4
+        with:
+          languages: java-kotlin
+          build-mode: manual
+          queries: security-extended
+      - name: Compile candidate and run controller tests
+        working-directory: build/security-native
+        run: |
+          chmod +x gradlew
+          env -u CI ./gradlew :app:assembleFullDebug :app:testFullDebugUnitTest --tests 'me.aap.fermata.addon.web.input.HomeCarInputTest' --no-daemon --stacktrace
+      - name: Analyze compiled code (SARIF artifact, no publishing)
+        uses: github/codeql-action/analyze@v4
+        with:
+          upload: false
+          output: ${{ runner.temp }}/security-evidence/codeql
+      - name: Collect resolved runtime dependency tree
+        working-directory: build/security-native
+        shell: bash
+        run: |
+          set -euo pipefail
+          env -u CI ./gradlew :app:dependencies --configuration fullDebugRuntimeClasspath --no-daemon > "$RUNNER_TEMP/security-evidence/runtime-dependencies.txt"
+      - name: Inspect candidate APK manifest and signature
+        working-directory: build/security-native
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="$(find app/build/outputs/apk/full/debug -type f -name '*.apk' -print -quit)"
+          test -s "$APK"
+          BT="$ANDROID_HOME/build-tools/37.0.0"
+          "$BT/apksigner" verify --verbose --print-certs "$APK" > "$RUNNER_TEMP/security-evidence/signature.txt"
+          "$BT/aapt2" dump xmltree "$APK" --file AndroidManifest.xml > "$RUNNER_TEMP/security-evidence/manifest.txt"
+          "$BT/aapt2" dump badging "$APK" > "$RUNNER_TEMP/security-evidence/badging.txt"
+          grep -F "me.aap.fermata.addon.web.input.HomeCarProjectionService" "$RUNNER_TEMP/security-evidence/manifest.txt"
+          if grep -E "FermataContentProvider|XposedEventDispatcherService|vehicle.HaCarAppService" "$RUNNER_TEMP/security-evidence/manifest.txt"; then exit 1; fi
+          sha256sum "$APK" > "$RUNNER_TEMP/security-evidence/apk-sha256.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: homecar-security-evidence
+          path: |
+            ${{ runner.temp }}/security-evidence/
+            build/security-native/app/build/test-results/testFullDebugUnitTest/
+          if-no-files-found: warn
+          retention-days: 7

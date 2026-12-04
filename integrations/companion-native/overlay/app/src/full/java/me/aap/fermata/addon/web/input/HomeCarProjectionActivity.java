@@ -98,10 +98,15 @@ public final class HomeCarProjectionActivity extends CarActivity {
         web.getSettings().setAllowFileAccess(false);
         web.getSettings().setAllowContentAccess(false);
         web.getSettings().setJavaScriptCanOpenWindowsAutomatically(false);
+        web.getSettings().setSupportMultipleWindows(false);
         web.getSettings().setMixedContentMode(android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         web.setFocusableInTouchMode(true);
         web.setOnKeyListener((v, code, event) -> route(event));
         web.setWebViewClient(new WebViewClient() {
+            @Override public void onReceivedSslError(WebView v, android.webkit.SslErrorHandler handler, android.net.http.SslError error) {
+                // Never approve invalid server certificates from projection.
+                handler.cancel();
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 return r.isForMainFrame() && !allowed(r.getUrl().toString());
             }
