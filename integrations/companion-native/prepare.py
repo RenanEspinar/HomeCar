@@ -41,7 +41,7 @@ def note(path):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--destination", type=Path, default=ROOT/"build"/"native-companion-alpha6")
+    parser.add_argument("--destination", type=Path, default=ROOT/"build"/"native-companion-alpha7")
     parser.add_argument("--firebase-config", type=Path)
     parser.add_argument("--push-url")
     parser.add_argument("--rate-limit-url")
@@ -64,7 +64,7 @@ def main():
         raise RuntimeError(f"Destination already exists: {dest}; choose a new empty directory.")
     dest.parent.mkdir(parents=True,exist_ok=True)
     subprocess.run(["git","clone","--no-hardlinks",str(vendor),str(dest)],check=True)
-    git(dest,"checkout","-b","homecar-native-alpha6",UPSTREAM)
+    git(dest,"checkout","-b","homecar-native-alpha7",UPSTREAM)
     touched = []
     def patch(rel,old,new):
         p=dest/rel
@@ -74,7 +74,7 @@ def main():
     patch("build-logic/convention/src/main/kotlin/AndroidApplicationConventionPlugin.kt",
           "applicationId = APPLICATION_ID", f'applicationId = "{PACKAGE}"')
     patch("app/build.gradle.kts", '    useLibrary("android.car")',
-          '    useLibrary("android.car")\n\n    defaultConfig {\n        versionName = "2.0.0-alpha.6"\n        versionCode = 279\n    }')
+          '    useLibrary("android.car")\n\n    defaultConfig {\n        versionName = "2.0.0-alpha.7"\n        versionCode = 280\n    }')
     patch("app/build.gradle.kts", '    "fullImplementation"(libs.car.projected)',
           '    "fullImplementation"(libs.car.projected)\n    "fullImplementation"(files("libs/homecar-aauto.aar"))')
     patch(COMMON+"data/integration/impl/IntegrationRepositoryImpl.kt",
@@ -152,17 +152,32 @@ def main():
     with p.open("a",encoding="utf-8") as f:
         f.write("""
 
-/** The SDK probes and creates its cache directory while constructing the projection service. */
+/** Logged exception for SDK-owned disk I/O during projection initialization. */
 private data object IgnoreHomeCarProjectionSdkDiskReadWrite : IgnoreViolationRule {
     @RequiresApi(Build.VERSION_CODES.P)
     override fun shouldIgnore(violation: Violation): Boolean {
         if (violation !is DiskReadViolation && violation !is DiskWriteViolation) return false
-        return violation.stackTrace.any {
+        val stack = violation.stackTrace
+        val serviceCache = stack.any {
             it.className == "com.google.android.gms.car.DynamicApiFactory" &&
                 it.methodName == "getCarApiClassLoader"
-        } && violation.stackTrace.any {
+        } && stack.any {
             it.className == "com.google.android.gms.car.DynamicApiFactory" &&
                 it.methodName == "newCarActivityServiceProxy"
+        }
+        if (serviceCache) return true
+        // Only SDK-owned calls above our projection activity frame; do not
+        // exempt disk I/O originating in our own activity or phone code.
+        val projection = stack.indexOfFirst {
+            it.className == "me.aap.fermata.addon.web.input.HomeCarProjectionActivity"
+        }
+        if (projection < 0) return false
+        val sdkFrames = stack.take(projection)
+        return sdkFrames.any {
+            it.className == "com.google.android.apps.auto.sdk.CarActivity"
+        } && sdkFrames.any {
+            it.className == "com.google.android.gearhead.appdecor.CarUiEntry" ||
+                it.className == "com.google.android.apps.auto.sdk.CarUiController"
         }
     }
 }

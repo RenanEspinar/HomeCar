@@ -6,7 +6,7 @@ param(
 )
 $ErrorActionPreference = "Stop"
 $root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
-if (!$Destination) { $Destination = Join-Path $root "build\native-companion-alpha6" }
+if (!$Destination) { $Destination = Join-Path $root "build\native-companion-alpha7" }
 $Destination = [System.IO.Path]::GetFullPath($Destination)
 Push-Location $root
 try {
@@ -31,10 +31,10 @@ try {
         & (Join-Path $tools.FullName "apksigner.bat") verify --print-certs $apk.FullName
         if ($LASTEXITCODE -ne 0) { throw "Signature verification failed" }
         $badging = & (Join-Path $tools.FullName "aapt2.exe") dump badging $apk.FullName
-        if ($LASTEXITCODE -ne 0 -or !($badging -match "name='com.renanespinar.homecar.companion.debug' versionCode='279'")) { throw "Unexpected identity/version" }
+        if ($LASTEXITCODE -ne 0 -or !($badging -match "name='com.renanespinar.homecar.companion.debug' versionCode='280'")) { throw "Unexpected identity/version" }
         $dist = Join-Path $root "dist"
         New-Item -ItemType Directory -Force $dist | Out-Null
-        $out = Join-Path $dist "HomeCar-2.0.0-alpha.6-native-test.apk"
+        $out = Join-Path $dist "HomeCar-2.0.0-alpha.7-native-test.apk"
         Copy-Item $apk.FullName $out -Force
         Get-FileHash $out -Algorithm SHA256
         Write-Host "Experimental APK: $out" -ForegroundColor Green

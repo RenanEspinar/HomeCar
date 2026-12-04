@@ -10,12 +10,14 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import io.homeassistant.companion.android.common.data.servers.ServerManager
-import java.util.function.Consumer
+import java.util.function.BiConsumer
+import io.homeassistant.companion.android.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 object HomeCarIntegration {
@@ -48,13 +50,15 @@ object HomeCarIntegration {
     fun diagnostics(context: Context): Boolean = prefs(context).getBoolean("diagnostics", false)
 
     @JvmStatic
-    fun resolve(context: Context, callback: Consumer<String?>): Job = CoroutineScope(Dispatchers.Main.immediate).launch {
-        val result = try {
-            val manager = servers(context)
+    fun resolve(context: Context, callback: BiConsumer<String?, String?>): Job = CoroutineScope(Dispatchers.Main.immediate).launch {
+        val app = context.applicationContext
+        val result = withContext(Dispatchers.IO) {
+            try {
+            val manager = servers(app)
             val server = manager.getServer()
             if (server == null || !server.connection.isRegistered) null
             else {
-                val p = prefs(context)
+                val p = prefs(app)
                 val saved = validatedUrl(p.getString("url", "").orEmpty())
                 val active = validatedUrl(manager.connectionStateProvider().getExternalUrl()?.toString().orEmpty())
                     ?: validatedUrl(server.connection.externalUrl)
@@ -69,13 +73,22 @@ object HomeCarIntegration {
                 } else saved
                 target?.takeIf { server.connection.isFrontendUrl(it) }
             }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Timber.e("HomeCar server resolution failed: %s", e.javaClass.simpleName)
-            null
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e("HomeCar server resolution failed: %s", e.javaClass.simpleName)
+                null
+            }
         }
-        callback.accept(result)
+        val script = if (result == null) null else withContext(Dispatchers.IO) {
+            try {
+                app.resources.openRawResource(R.raw.homecar_controller).bufferedReader(Charsets.UTF_8).use { it.readText() }
+            } catch (e: Exception) {
+                Timber.e("HomeCar controller resource failed: %s", e.javaClass.simpleName)
+                null
+            }
+        }
+        callback.accept(result, script)
     }
 
     fun addPreferences(context: Context, group: PreferenceGroup) {

@@ -16,10 +16,6 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import com.google.android.apps.auto.sdk.CarActivity;
 import io.homeassistant.companion.android.homecar.HomeCarIntegration;
-import io.homeassistant.companion.android.R;
-import java.io.ByteArrayOutputStream;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import org.json.JSONObject;
 import kotlinx.coroutines.Job;
 import static me.aap.fermata.addon.web.input.InputPolicy.Command;
@@ -42,7 +38,9 @@ public final class HomeCarProjectionActivity extends CarActivity {
     private long lastBack = -1000;
 
     @Override public void onCreate(Bundle state) {
+        android.util.Log.i("HomeCarProjection", "SDK activity creating");
         super.onCreate(state);
+        android.util.Log.i("HomeCarProjection", "SDK activity created");
         root = new LinearLayout(HomeCarProjectionActivity.this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(0xff0b1422);
@@ -52,14 +50,17 @@ public final class HomeCarProjectionActivity extends CarActivity {
         status.setPadding(20,20,20,20);
         root.addView(status);
         setContentView(root);
-        gate = HomeCarIntegration.resolve(HomeCarProjectionActivity.this, url -> {
+        gate = HomeCarIntegration.resolve(HomeCarProjectionActivity.this, (url, controllerScript) -> {
             if (disposed) return;
             if (url == null) { status.setText("Connect to a registered Home Assistant server with an HTTPS frontend in the phone app."); return; }
             try {
                 origin = origin(url);
-                script = readScript();
+                if (controllerScript == null) throw new IllegalStateException("Controller resource unavailable");
+                script = controllerScript;
+                android.util.Log.i("HomeCarProjection", "Creating dashboard WebView");
                 createWeb(url);
-            } catch (Exception ignored) {
+            } catch (Exception error) {
+                android.util.Log.e("HomeCarProjection", "Dashboard initialization failed: " + error.getClass().getSimpleName());
                 status.setVisibility(android.view.View.VISIBLE);
                 status.setText("Dashboard initialization failed. Open the phone settings.");
             }
@@ -76,16 +77,6 @@ public final class HomeCarProjectionActivity extends CarActivity {
                 (u.getPort() == -1 || u.getPort() == 443 ? "" : ":"+u.getPort());
     }
     private boolean allowed(String url) { return origin != null && origin.equals(origin(url)); }
-
-    private String readScript() throws Exception {
-        try (InputStream in = HomeCarProjectionActivity.this.getResources().openRawResource(R.raw.homecar_controller);
-             ByteArrayOutputStream bytes = new ByteArrayOutputStream()) {
-            byte[] b = new byte[8192];
-            int n;
-            while ((n = in.read(b)) != -1) bytes.write(b,0,n);
-            return new String(bytes.toByteArray(), StandardCharsets.UTF_8);
-        }
-    }
 
     @SuppressLint("SetJavaScriptEnabled")
     private void createWeb(String url) {
@@ -124,6 +115,7 @@ public final class HomeCarProjectionActivity extends CarActivity {
         });
         root.addView(web,new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,0,1));
         web.loadUrl(url);
+        android.util.Log.i("HomeCarProjection", "Dashboard navigation requested");
     }
 
     private void dom(String method) {

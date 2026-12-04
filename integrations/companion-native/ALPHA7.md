@@ -1,0 +1,3 @@
+# Alpha 7 — projection UI initialization
+
+Build 280. Alpha 6 trace at 08:59:43 confirms the projection service connects; at 08:59:44 the app terminates through FailFast on CarUiEntry constructor preferences disk access (CarActivity.onCreate). Preserve the existing cache rule and add a stack-scoped logged exception for SDK-owned read/write operations from CarActivity and CarUiEntry/CarUiController above our projection activity frame. Other thread and VM policies remain unchanged. Move server lookup and raw controller script reads to Dispatchers.IO; create the WebView on main and log phase markers without URLs or credentials. No host restriction changes. Test only in DHU or parked. Not runtime-validated; experimental signing is still runner-specific.
