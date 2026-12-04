@@ -1,4 +1,20 @@
 <div align="center">
+<img src="docs/branding/homecar-plus.svg" alt="HomeCar+ logo" width="110">
+
+# HomeCar+
+
+**Home Assistant Companion + HomeCar for Android Auto**
+
+Independent, open-source beta. [Release candidate notes](docs/companion/HOMECAR_PLUS_BETA.md) · [Build status](https://github.com/RenanEspinar/HomeCar/actions/workflows/companion-native-ci.yml) · [Existing RC4 releases](https://github.com/RenanEspinar/HomeCar/releases)
+</div>
+
+HomeCar+ combines the full-flavor native Home Assistant Android Companion codebase with HomeCar's Android Auto projection in one APK. Alpha 10 has been tested in the desktop head unit by the maintainer: shared login, dark mode and automatic default dashboard routing worked. The new branded beta is being prepared for testing. The official Companion service set is included, but full feature parity, physical vehicle compatibility, signing continuity and independent Firebase push are not yet validated.
+
+See the [beta notes](docs/companion/HOMECAR_PLUS_BETA.md) for limitations and the [native architecture](docs/companion/NATIVE_INTEGRATION.md). Build on this branch using `tools/build-native-companion.ps1` after initializing the pinned upstream submodule. The existing HomeCar 1.0 line is documented below for reference. This project is not affiliated with Home Assistant or Google.
+
+---
+
+<div align="center">
 
 # HomeCar
 

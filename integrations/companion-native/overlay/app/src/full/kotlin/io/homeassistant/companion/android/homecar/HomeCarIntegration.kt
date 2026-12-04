@@ -102,7 +102,7 @@ object HomeCarIntegration {
         val p = prefs(context)
         val controller = ListPreference(context).apply {
             key = "homecar_controller_profile"
-            title = "HomeCar controller"
+            title = "HomeCar+ controller"
             order = -100
             isPersistent = false
             entries = arrayOf("Touchscreen", "BMW iDrive", "Mercedes-Benz COMAND")
@@ -113,7 +113,7 @@ object HomeCarIntegration {
         }
         val dashboard = EditTextPreference(context).apply {
             key = "homecar_dashboard_path"
-            title = "HomeCar dashboard path"
+            title = "HomeCar+ dashboard path"
             dialogTitle = "Dashboard path"
             order = -99
             isPersistent = false

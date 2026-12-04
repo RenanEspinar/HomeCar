@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120" role="img" aria-label="HomeCar+ logo">
+  <path d="M20,4 H100 Q116,4 116,20 V100 Q116,116 100,116 H20 Q4,116 4,100 V20 Q4,4 20,4 Z" fill="#087FBA"/>
+  <path d="M22,57 L60,23 L98,57" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M31,77 L38,62 Q40,57 46,57 H74 Q80,57 82,62 L89,77 L96,83 V100 H86 V94 H34 V100 H24 V83 Z" fill="#FFFFFF"/>
+  <path d="M40,77 L45,65 H75 L80,77 Z M31,84 H44 L48,90 H32 Z M89,84 H76 L72,90 H88 Z" fill="#087FBA"/>
+  <path d="M91,19 H107 M99,11 V27" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

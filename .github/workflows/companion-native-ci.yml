@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
-      VERSION_CODE: '283'
+      VERSION_CODE: '284'
     steps:
       - name: Checkout isolated development branch
         uses: actions/checkout@v4
@@ -67,19 +67,20 @@ jobs:
           BT="$ANDROID_HOME/build-tools/37.0.0"
           "$BT/apksigner" verify --verbose --print-certs "$APK"
           "$BT/aapt2" dump badging "$APK" > apk-badging.txt
-          grep -F "name='com.renanespinar.homecar.companion.debug' versionCode='283'" apk-badging.txt
+          grep -F "name='com.renanespinar.homecar.companion.debug' versionCode='284'" apk-badging.txt
           "$BT/aapt2" dump xmltree "$APK" --file AndroidManifest.xml > apk-manifest.txt
           grep -F "me.aap.fermata.addon.web.input.HomeCarProjectionService" apk-manifest.txt
           if grep -F "vehicle.HaCarAppService" apk-manifest.txt; then exit 1; fi
           grep -F "android:intentMatchingFlags" apk-manifest.txt
+          grep -F "application-label:'HomeCar+'" apk-badging.txt
           mkdir -p dist
-          cp "$APK" dist/HomeCar-2.0.0-alpha.10-native-test.apk
+          cp "$APK" dist/HomeCar-Plus-2.0.0-beta.1.apk
           (cd dist && sha256sum *.apk > SHA256SUMS.txt)
 
       - name: Upload experimental artifact only (never publish a release)
         uses: actions/upload-artifact@v4
         with:
-          name: HomeCar-Companion-alpha10-debug
+          name: HomeCar-Plus-beta1-debug
           path: ${{ runner.temp }}/homecar-native/dist/
           if-no-files-found: error
           retention-days: 7
@@ -91,3 +92,31 @@ jobs:
           name: HomeCar-Companion-unit-tests
           path: ${{ runner.temp }}/homecar-native/app/build/test-results/testFullDebugUnitTest/
           if-no-files-found: ignore
+
+  release-draft:
+    # Owner requested a release; keep it private as a draft until the new binary,
+    # inherited SDK redistribution terms and signing have been reviewed.
+    needs: native
+    if: github.ref == 'refs/heads/feature/companion-integration'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: HomeCar-Plus-beta1-debug
+          path: dist
+      - name: Prepare HomeCar+ beta release draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=v2.0.0-beta.1
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite."
+            exit 1
+          fi
+          gh release create "$tag" dist/HomeCar-Plus-2.0.0-beta.1.apk dist/SHA256SUMS.txt --target "$GITHUB_SHA" --title "HomeCar+ 2.0.0-beta.1" --notes-file docs/companion/HOMECAR_PLUS_BETA.md --draft --prerelease --latest=false

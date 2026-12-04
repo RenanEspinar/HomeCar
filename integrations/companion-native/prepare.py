@@ -41,7 +41,7 @@ def note(path):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--destination", type=Path, default=ROOT/"build"/"native-companion-alpha10")
+    parser.add_argument("--destination", type=Path, default=ROOT/"build"/"native-companion-plus-beta1")
     parser.add_argument("--firebase-config", type=Path)
     parser.add_argument("--push-url")
     parser.add_argument("--rate-limit-url")
@@ -64,7 +64,7 @@ def main():
         raise RuntimeError(f"Destination already exists: {dest}; choose a new empty directory.")
     dest.parent.mkdir(parents=True,exist_ok=True)
     subprocess.run(["git","clone","--no-hardlinks",str(vendor),str(dest)],check=True)
-    git(dest,"checkout","-b","homecar-native-alpha10",UPSTREAM)
+    git(dest,"checkout","-b","homecar-native-plus-beta1",UPSTREAM)
     touched = []
     def patch(rel,old,new):
         p=dest/rel
@@ -74,7 +74,7 @@ def main():
     patch("build-logic/convention/src/main/kotlin/AndroidApplicationConventionPlugin.kt",
           "applicationId = APPLICATION_ID", f'applicationId = "{PACKAGE}"')
     patch("app/build.gradle.kts", '    useLibrary("android.car")',
-          '    useLibrary("android.car")\n\n    defaultConfig {\n        versionName = "2.0.0-alpha.10"\n        versionCode = 283\n    }')
+          '    useLibrary("android.car")\n\n    defaultConfig {\n        versionName = "2.0.0-beta.1"\n        versionCode = 284\n    }')
     patch("app/build.gradle.kts", '    "fullImplementation"(libs.car.projected)',
           '    "fullImplementation"(libs.car.projected)\n    "fullImplementation"(files("libs/homecar-aauto.aar"))')
     patch(COMMON+"data/integration/impl/IntegrationRepositoryImpl.kt",
@@ -82,7 +82,7 @@ def main():
           f'private const val APP_ID = "{PACKAGE}"')
     patch(COMMON+"data/integration/impl/IntegrationRepositoryImpl.kt",
           'private const val APP_NAME = "Home Assistant"',
-          'private const val APP_NAME = "HomeCar"')
+          'private const val APP_NAME = "HomeCar+"')
     patch(COMMON+"data/authentication/impl/AuthenticationService.kt",
           'const val CLIENT_ID = "https://home-assistant.io/android"',f'const val CLIENT_ID = "{CLIENT}"')
     vm=APP+"kotlin/io/homeassistant/companion/android/onboarding/connection/ConnectionViewModel.kt"
@@ -261,7 +261,7 @@ private data object IgnoreHomeCarProjectionSdkDiskReadWrite : IgnoreViolationRul
     # Rebrand app_name where the upstream resources define it; retain other attribution text.
     for p in (dest/"common/src/main/res").glob("values*/strings.xml"):
         text=p.read_text(encoding="utf-8")
-        result,n=re.subn(r'(<string name="app_name"[^>]*>)[^<]*(</string>)',r'\g<1>HomeCar\g<2>',text)
+        result,n=re.subn(r'(<string name="app_name"[^>]*>)[^<]*(</string>)',r'\g<1>HomeCar+\g<2>',text)
         if n:
             p.write_text(result,encoding="utf-8")
             touched.append(p)
@@ -278,14 +278,16 @@ private data object IgnoreHomeCarProjectionSdkDiskReadWrite : IgnoreViolationRul
     shutil.copyfile(SOURCE/"res/raw/homecar_controller.js",raw/"homecar_controller.js")
     drawable=dest/APP/"res/drawable"
     drawable.mkdir(parents=True,exist_ok=True)
-    shutil.copyfile(ROOT/"fermata/src/main/res/drawable/home_car_launcher.xml",drawable/"homecar_launcher.xml")
+    # HomeCar+ launcher and native splash vectors are supplied by the overlay.
+    if not (drawable/"homecar_launcher.xml").is_file():
+        raise RuntimeError("Missing HomeCar+ launcher artwork")
     libs=dest/"app/libs";libs.mkdir(parents=True,exist_ok=True)
     shutil.copyfile(ROOT/"fermata/lib/auto/aauto.aar",libs/"homecar-aauto.aar")
     notices=dest/APP/"assets/homecar-licenses";notices.mkdir(parents=True,exist_ok=True)
     shutil.copyfile(ROOT/"LICENSE",notices/"HomeCar-GPL-3.0.txt")
     shutil.copyfile(dest/"LICENSE.md",notices/"Companion-Apache-2.0.txt")
     (notices/"NOTICE.txt").write_text(
-        "HomeCar is derived from Fermata (GPL-3.0) and Home Assistant Companion (Apache-2.0). "
+        "HomeCar+ is derived from Fermata (GPL-3.0) and Home Assistant Companion (Apache-2.0). "
         "Original notices and upstream dependency licenses remain in the source. "
         "Unofficial fork; no endorsement by the Home Assistant project. "
         "Source: https://github.com/RenanEspinar/HomeCar and https://github.com/home-assistant/android\n",
