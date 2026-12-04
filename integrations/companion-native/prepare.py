@@ -41,7 +41,7 @@ def note(path):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--destination", type=Path, default=ROOT/"build"/"native-companion-plus-beta1")
+    parser.add_argument("--destination", type=Path, default=ROOT/"build"/"native-companion-plus-beta2")
     parser.add_argument("--firebase-config", type=Path)
     parser.add_argument("--push-url")
     parser.add_argument("--rate-limit-url")
@@ -64,7 +64,7 @@ def main():
         raise RuntimeError(f"Destination already exists: {dest}; choose a new empty directory.")
     dest.parent.mkdir(parents=True,exist_ok=True)
     subprocess.run(["git","clone","--no-hardlinks",str(vendor),str(dest)],check=True)
-    git(dest,"checkout","-b","homecar-native-plus-beta1",UPSTREAM)
+    git(dest,"checkout","-b","homecar-native-plus-beta2",UPSTREAM)
     touched = []
     def patch(rel,old,new):
         p=dest/rel
@@ -74,7 +74,7 @@ def main():
     patch("build-logic/convention/src/main/kotlin/AndroidApplicationConventionPlugin.kt",
           "applicationId = APPLICATION_ID", f'applicationId = "{PACKAGE}"')
     patch("app/build.gradle.kts", '    useLibrary("android.car")',
-          '    useLibrary("android.car")\n\n    defaultConfig {\n        versionName = "2.0.0-beta.1"\n        versionCode = 284\n    }')
+          '    useLibrary("android.car")\n\n    defaultConfig {\n        versionName = "2.0.0-beta.2"\n        versionCode = 285\n    }')
     patch("app/build.gradle.kts", '    "fullImplementation"(libs.car.projected)',
           '    "fullImplementation"(libs.car.projected)\n    "fullImplementation"(files("libs/homecar-aauto.aar"))')
     patch(COMMON+"data/integration/impl/IntegrationRepositoryImpl.kt",

@@ -1,9 +1,9 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="288dp" android:height="288dp" android:viewportWidth="288" android:viewportHeight="288">
   <group android:scaleX="0.933333" android:scaleY="0.933333" android:translateX="88" android:translateY="88">
-    <path android:pathData="M20,4 H100 Q116,4 116,20 V100 Q116,116 100,116 H20 Q4,116 4,100 V20 Q4,4 20,4 Z" android:fillColor="#087FBA" />
-    <path android:pathData="M22,57 L60,23 L98,57" android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="6" android:strokeLineCap="round" android:strokeLineJoin="round" />
-    <path android:pathData="M31,77 L38,62 Q40,57 46,57 H74 Q80,57 82,62 L89,77 L96,83 V100 H86 V94 H34 V100 H24 V83 Z" android:fillColor="#FFFFFF" />
-    <path android:pathData="M40,77 L45,65 H75 L80,77 Z M31,84 H44 L48,90 H32 Z M89,84 H76 L72,90 H88 Z" android:fillColor="#087FBA" />
-    <path android:pathData="M91,19 H107 M99,11 V27" android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="5" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M5 59 Q5 53 10 48 L52 9 Q60 1 68 9 L110 48 Q115 53 115 59 V104 Q115 112 107 112 H13 Q5 112 5 104 Z" android:fillColor="#009DDF" />
+    <path android:pathData="M60 33 V76 M33 54 Q48 55 60 66 Q72 55 87 54" android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="4.5" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M60 25 A8 8 0 1 1 60 41 A8 8 0 1 1 60 25 Z M33 47 A7 7 0 1 1 33 61 A7 7 0 1 1 33 47 Z M87 47 A7 7 0 1 1 87 61 A7 7 0 1 1 87 47 Z" android:fillColor="#FFFFFF" />
+    <path android:pathData="M23 112 V100 Q23 95 26 93 Q20 91 23 87 Q25 85 30 85 L36 75 Q40 71 45 71 H75 Q80 71 84 75 L90 85 Q95 85 97 87 Q100 91 94 93 Q97 95 97 100 V112 Z" android:fillColor="#FFFFFF" />
+    <path android:pathData="M34 88 L42 78 Q43 76 47 76 H73 Q77 76 78 78 L86 88 Z M30 96 Q28 94 32 95 L44 97 L49 103 H35 Q32 103 30 96 Z M90 96 Q92 94 88 95 L76 97 L71 103 H85 Q88 103 90 96 Z" android:fillColor="#009DDF" />
   </group>
 </vector>

@@ -1,10 +1,10 @@
-# HomeCar+ 2.0.0-beta.1 — public beta candidate
+# HomeCar+ 2.0.0-beta.2 — public beta candidate
 
 HomeCar+ brings Home Assistant Companion for Android and HomeCar's Android Auto dashboard together in a single, independent open-source app.
 
 ## What's new
 
-- New HomeCar+ identity, phone and car launcher icon, and native splash icon.
+- Corrected HomeCar+ artwork: blue house, three white connected nodes and front-facing car. The same vector geometry is used in the phone and car launcher and native splash. Beta 1's alternative icon is superseded.
 - Native Companion full-flavor Android foundation: device registration, sensors, location/zone tracking, widgets, Assist and mobile app services. These upstream capabilities are included, but not all have been validated in this fork.
 - One login on the phone; Android Auto reuses the registered server's authenticated session.
 - Default Home Assistant dashboard opens automatically; optional custom dashboard path.
@@ -16,7 +16,7 @@ HomeCar+ brings Home Assistant Companion for Android and HomeCar's Android Auto 
 
 Alpha 10 was reported working by the maintainer in Android Auto Desktop Head Unit, including shared login, dark theme and default dashboard routing. Beta branding and the new binary require a smoke test. Controller behavior, background sensors, notification delivery, performance and real head-unit compatibility need further testing.
 
-This is a debug-signed experimental beta, not a replacement for stable HomeCar 1.0 RC4. The package is com.renanespinar.homecar.companion.debug (build 284). Different CI signing certificates may require uninstalling a previous experimental installation, which erases its local data. RC4 and the official Companion app use different package identities. Configure your registered HTTPS Home Assistant server on the phone. App lock prevents projection in this build.
+This is a debug-signed experimental beta, not a replacement for stable HomeCar 1.0 RC4. The package is com.renanespinar.homecar.companion.debug (build 285). Different CI signing certificates may require uninstalling a previous experimental installation, which erases its local data. RC4 and the official Companion app use different package identities. Configure your registered HTTPS Home Assistant server on the phone. App lock prevents projection in this build.
 
 For parked use and testing only. No guarantee of Android Auto availability, certification, or compatibility. Do not use distracting controls while driving.
 

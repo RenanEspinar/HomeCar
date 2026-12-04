@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120" role="img" aria-label="HomeCar+ logo">
-  <path d="M20,4 H100 Q116,4 116,20 V100 Q116,116 100,116 H20 Q4,116 4,100 V20 Q4,4 20,4 Z" fill="#087FBA"/>
-  <path d="M22,57 L60,23 L98,57" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M31,77 L38,62 Q40,57 46,57 H74 Q80,57 82,62 L89,77 L96,83 V100 H86 V94 H34 V100 H24 V83 Z" fill="#FFFFFF"/>
-  <path d="M40,77 L45,65 H75 L80,77 Z M31,84 H44 L48,90 H32 Z M89,84 H76 L72,90 H88 Z" fill="#087FBA"/>
-  <path d="M91,19 H107 M99,11 V27" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120" role="img" aria-label="HomeCar+ house, connected nodes and car">
+  <path d="M5 59 Q5 53 10 48 L52 9 Q60 1 68 9 L110 48 Q115 53 115 59 V104 Q115 112 107 112 H13 Q5 112 5 104 Z" fill="#009DDF"/>
+  <path d="M60 33 V76 M33 54 Q48 55 60 66 Q72 55 87 54" fill="none" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M60 25 A8 8 0 1 1 60 41 A8 8 0 1 1 60 25 Z M33 47 A7 7 0 1 1 33 61 A7 7 0 1 1 33 47 Z M87 47 A7 7 0 1 1 87 61 A7 7 0 1 1 87 47 Z" fill="#FFFFFF"/>
+  <path d="M23 112 V100 Q23 95 26 93 Q20 91 23 87 Q25 85 30 85 L36 75 Q40 71 45 71 H75 Q80 71 84 75 L90 85 Q95 85 97 87 Q100 91 94 93 Q97 95 97 100 V112 Z" fill="#FFFFFF"/>
+  <path d="M34 88 L42 78 Q43 76 47 76 H73 Q77 76 78 78 L86 88 Z M30 96 Q28 94 32 95 L44 97 L49 103 H35 Q32 103 30 96 Z M90 96 Q92 94 88 95 L76 97 L71 103 H85 Q88 103 90 96 Z" fill="#009DDF"/>
 </svg>
