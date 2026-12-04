@@ -1,0 +1,3 @@
+# Alpha 10 — default dashboard routing
+
+Build 283. Alpha 9 authenticated and rendered the user's dashboard in DHU. Start at `/` by default instead of hard-coding `/lovelace`, allowing the Home Assistant frontend to resolve its default dashboard. Blank path resets to `/`; the settings summary identifies the default behavior. Explicitly saved custom dashboard paths and validated legacy URLs remain intact; users who explicitly stored `/lovelace` can reset to `/`. The existing external_auth query, HTTPS origin restrictions, theme and auth bridge remain unchanged. Frontend selection depends on Home Assistant's own preferences and storage; runtime confirmation required. RC4 untouched. Debug signing continuity remains unresolved.

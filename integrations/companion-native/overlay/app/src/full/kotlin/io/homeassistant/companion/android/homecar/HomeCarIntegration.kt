@@ -72,11 +72,11 @@ object HomeCarIntegration {
                 val saved = validatedUrl(p.getString("url", "").orEmpty())
                 val active = validatedUrl(manager.connectionStateProvider(server.id).getExternalUrl()?.toString().orEmpty())
                     ?: validatedUrl(server.connection.externalUrl)
-                val path = p.getString("dashboard_path", "/lovelace").orEmpty()
+                val path = p.getString("dashboard_path", "/").orEmpty().ifBlank { "/" }
                 val target = if (p.contains("dashboard_path") || saved == null ||
                     !server.connection.isFrontendUrl(saved)) {
                     active?.let { base ->
-                        Uri.parse(base).buildUpon().encodedPath(path.takeIf(::validPath) ?: "/lovelace")
+                        Uri.parse(base).buildUpon().encodedPath(path.takeIf(::validPath) ?: "/")
                             .clearQuery().fragment(null).build().toString()
                     }
                 } else saved
@@ -117,10 +117,14 @@ object HomeCarIntegration {
             dialogTitle = "Dashboard path"
             order = -99
             isPersistent = false
-            text = p.getString("dashboard_path", "/lovelace")
-            summaryProvider = EditTextPreference.SimpleSummaryProvider.getInstance()
+            text = p.getString("dashboard_path", "/")
+            dialogMessage = "Use / to open your Home Assistant default dashboard, or enter a custom dashboard path."
+            summaryProvider = androidx.preference.Preference.SummaryProvider<EditTextPreference> { preference ->
+                val path = preference.text.orEmpty()
+                if (path.isBlank() || path == "/") "Home Assistant default dashboard" else path
+            }
             setOnPreferenceChangeListener { _, v ->
-                val path = v.toString().trim()
+                val path = v.toString().trim().ifBlank { "/" }
                 validPath(path) && p.edit().putString("dashboard_path", path).remove("url").commit()
             }
         }
