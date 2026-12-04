@@ -1,0 +1,3 @@
+# Alpha 5 — diagnostic fix
+
+Build 278. Alpha 4 DHU trace at 23:18:02 on 2026-12-03 shows `CrashFailFastHandler` terminating the Companion process after `DiskReadViolation` in `DynamicApiFactory.getCarApiClassLoader` / `newCarActivityServiceProxy`, followed by `System.exit(1)`. This build adds a narrowly scoped, logged exception via upstream `IgnoreViolationRule`. All other StrictMode checks remain intact. No changes to Android Auto host restrictions, OAuth or RC4. The fix is not yet runtime-validated; test only in DHU or while parked. The adapter is not full RC4 UI and the projection WebView may require independent login.

@@ -41,7 +41,7 @@ def note(path):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--destination", type=Path, default=ROOT/"build"/"native-companion-alpha4")
+    parser.add_argument("--destination", type=Path, default=ROOT/"build"/"native-companion-alpha5")
     parser.add_argument("--firebase-config", type=Path)
     parser.add_argument("--push-url")
     parser.add_argument("--rate-limit-url")
@@ -64,7 +64,7 @@ def main():
         raise RuntimeError(f"Destination already exists: {dest}; choose a new empty directory.")
     dest.parent.mkdir(parents=True,exist_ok=True)
     subprocess.run(["git","clone","--no-hardlinks",str(vendor),str(dest)],check=True)
-    git(dest,"checkout","-b","homecar-native-alpha4",UPSTREAM)
+    git(dest,"checkout","-b","homecar-native-alpha5",UPSTREAM)
     touched = []
     def patch(rel,old,new):
         p=dest/rel
@@ -74,7 +74,7 @@ def main():
     patch("build-logic/convention/src/main/kotlin/AndroidApplicationConventionPlugin.kt",
           "applicationId = APPLICATION_ID", f'applicationId = "{PACKAGE}"')
     patch("app/build.gradle.kts", '    useLibrary("android.car")',
-          '    useLibrary("android.car")\n\n    defaultConfig {\n        versionName = "2.0.0-alpha.4"\n        versionCode = 277\n    }')
+          '    useLibrary("android.car")\n\n    defaultConfig {\n        versionName = "2.0.0-alpha.5"\n        versionCode = 278\n    }')
     patch("app/build.gradle.kts", '    "fullImplementation"(libs.car.projected)',
           '    "fullImplementation"(libs.car.projected)\n    "fullImplementation"(files("libs/homecar-aauto.aar"))')
     patch(COMMON+"data/integration/impl/IntegrationRepositoryImpl.kt",
@@ -142,6 +142,31 @@ def main():
             }
         }''')
     patch(settings, '(BuildConfig.FLAVOR == "full" || isAutomotive)', 'isAutomotive')
+    # The projection SDK synchronously probes its private cache directory during service
+    # creation. Upstream StrictMode already supports narrow, logged exceptions for
+    # third-party SDK disk reads. Keep all other FailFast checks active.
+    rules=APP+"kotlin/io/homeassistant/companion/android/util/IgnoreViolationRules.kt"
+    patch(rules, '    IgnoreAndroidAutoServiceConnectionDiskRead,',
+          '    IgnoreAndroidAutoServiceConnectionDiskRead,\n    IgnoreHomeCarProjectionSdkDiskRead,')
+    p=dest/rules
+    with p.open("a",encoding="utf-8") as f:
+        f.write("""
+
+/** The SDK probes its cache directory while constructing the projection service. */
+private data object IgnoreHomeCarProjectionSdkDiskRead : IgnoreViolationRule {
+    @RequiresApi(Build.VERSION_CODES.P)
+    override fun shouldIgnore(violation: Violation): Boolean {
+        if (violation !is DiskReadViolation) return false
+        return violation.stackTrace.any {
+            it.className == "com.google.android.gms.car.DynamicApiFactory" &&
+                it.methodName == "getCarApiClassLoader"
+        } && violation.stackTrace.any {
+            it.className == "com.google.android.gms.car.DynamicApiFactory" &&
+                it.methodName == "newCarActivityServiceProxy"
+        }
+    }
+}
+""")
     full="app/src/full/AndroidManifest.xml"
     manifest = dest/full
     content = manifest.read_text(encoding="utf-8")
