@@ -1,4 +1,18 @@
 <div align="center">
+<img src="https://raw.githubusercontent.com/RenanEspinar/HomeCar/feature/companion-integration/docs/branding/homecar-plus.svg" width="110" alt="HomeCar+ logo">
+
+# Introducing HomeCar+
+
+**Home Assistant Companion + HomeCar for Android Auto, in one app.**
+
+[2.0 beta preview and release notes](https://github.com/RenanEspinar/HomeCar/blob/feature/companion-integration/docs/companion/HOMECAR_PLUS_BETA.md) · [Development branch](https://github.com/RenanEspinar/HomeCar/tree/feature/companion-integration) · [GitHub Releases](https://github.com/RenanEspinar/HomeCar/releases)
+</div>
+
+HomeCar+ 2.0 is an independent open-source fork integrating the native full-flavor Android Companion codebase with HomeCar's dashboard projection. Alpha 10 has demonstrated automatic sign-in, default dashboard routing and dark mode in the Desktop Head Unit. The branded beta is being prepared; not all Companion features, physical vehicle controls or notification delivery have been validated. Independent Firebase push and persistent signing remain pending. It is not an official Home Assistant product. The 1.x releases remain available separately.
+
+---
+
+<div align="center">
 
 # HomeCar
 
@@ -17,7 +31,7 @@
 
 HomeCar displays a configurable Home Assistant dashboard in a dedicated Android Auto interface. It is a community project based on the open-source Fermata Media Player codebase.
 
-> **Current candidate: v1.0.0-rc.2 (pre-release).** This is not a final, universally compatible 1.0.0. Android Auto acceptance varies by Android version, head unit and installation method. The RC2 APK is **debug-signed for testing**; later APKs signed with another key cannot be installed over it without uninstalling the old package.
+> **Existing 1.x pre-release: v1.0.0-rc.4.** Device and head-unit compatibility varies; the APK is debug-signed and intended for parked testing.
 
 ## What HomeCar provides
 
@@ -32,7 +46,7 @@ HomeCar displays a configurable Home Assistant dashboard in a dedicated Android 
 
 ## Download and install
 
-**Get the APK from the [GitHub Releases page](https://github.com/RenanEspinar/HomeCar/releases).** For RC2, open the **v1.0.0-rc.2** pre-release and download `HomeCar-1.0.0-RC2.apk` from **Assets**.
+**Get the APK from the [GitHub Releases page](https://github.com/RenanEspinar/HomeCar/releases).** For the 1.x line, open **v1.0.0-rc.4** and download its APK asset.
 
 **Use the `.apk` asset**, not Source code ZIP and not `.apks` (a Bundletool container).
 
