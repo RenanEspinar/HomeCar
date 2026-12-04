@@ -1,0 +1,30 @@
+name: Publish HomeCar+ 2.0 beta 2
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-homecar-plus-beta2.yml']
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Verify and publish the existing beta 2 draft only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          release="$(gh api "repos/$GH_REPO/releases/469478518")"
+          jq -e '.tag_name == "v2.0.0-beta.2" and .target_commitish == "288013cee65db06d3f4b74e98dc255f3ccc92337" and .prerelease == true and any(.assets[]; .name == "HomeCar-Plus-2.0.0-beta.2.apk" and .state == "uploaded" and .digest == "sha256:87bce8bcc4d7e555c843fe87763f065679184bfe5d2f184df69c804d9a81cd96") and any(.assets[]; .name == "SHA256SUMS.txt" and .state == "uploaded")' <<< "$release" >/dev/null
+          if jq -e '.draft == false' <<< "$release" >/dev/null; then
+            echo "Already published."
+            exit 0
+          fi
+          body="$(jq -r '.body' <<< "$release")"
+          body="${body/Review the inherited projection SDK redistribution terms, retained notices, branding and signing before publishing the APK./Redistribution rights for the inherited projection SDK and release signing have not been independently verified; this experimental pre-release is not a production or certified distribution.}"
+          gh api --method PATCH "repos/$GH_REPO/releases/469478518" -F draft=false -F prerelease=true -f make_latest=false -f body="$body" --jq '{html_url,tag_name,draft,prerelease}'
+          gh api "repos/$GH_REPO/releases/tags/v2.0.0-beta.2" --jq '.draft == false and .prerelease == true' | grep -Fx true
