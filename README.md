@@ -5,10 +5,10 @@
 
 **Home Assistant Companion + HomeCar for Android Auto, in one app.**
 
-[2.0 beta preview and release notes](https://github.com/RenanEspinar/HomeCar/blob/feature/companion-integration/docs/companion/HOMECAR_PLUS_BETA.md) · [Development branch](https://github.com/RenanEspinar/HomeCar/tree/feature/companion-integration) · [GitHub Releases](https://github.com/RenanEspinar/HomeCar/releases)
+[Download HomeCar+ 2.0 Beta 2](https://github.com/RenanEspinar/HomeCar/releases/tag/v2.0.0-beta.2) · [Release notes](https://github.com/RenanEspinar/HomeCar/blob/feature/companion-integration/docs/companion/HOMECAR_PLUS_BETA.md) · [Development branch](https://github.com/RenanEspinar/HomeCar/tree/feature/companion-integration) · [GitHub Releases](https://github.com/RenanEspinar/HomeCar/releases)
 </div>
 
-HomeCar+ 2.0 is an independent open-source fork integrating the native full-flavor Android Companion codebase with HomeCar's dashboard projection. Alpha 10 has demonstrated automatic sign-in, default dashboard routing and dark mode in the Desktop Head Unit. The branded beta is being prepared; not all Companion features, physical vehicle controls or notification delivery have been validated. Independent Firebase push and persistent signing remain pending. It is not an official Home Assistant product. The 1.x releases remain available separately.
+HomeCar+ 2.0 is an independent open-source fork integrating the native full-flavor Android Companion codebase with HomeCar's dashboard projection. Alpha 10 has demonstrated automatic sign-in, default dashboard routing and dark mode in the Desktop Head Unit. HomeCar+ 2.0 Beta 2 (build 285) is now available as a public experimental pre-release; not all Companion features, physical vehicle controls or notification delivery have been validated. Independent Firebase push, persistent signing and verification of inherited projection SDK redistribution rights remain pending. It is not an official Home Assistant product. The 1.x releases remain available separately.
 
 ---
 
