@@ -40,10 +40,17 @@ public final class HomeCarProjectionActivity extends CarActivity {
     private int generation;
     private long lastBack = -1000;
 
+    private void stage(String value) {
+        android.util.Log.i("HomeCarProjection", value);
+        try { HomeCarIntegration.recordProjectionStage(getApplicationContext(), value); }
+        catch (RuntimeException ignored) { /* Diagnostic storage must not break projection. */ }
+    }
+
     @Override public void onCreate(Bundle state) {
         android.util.Log.i("HomeCarProjection", "SDK activity creating");
         super.onCreate(state);
-        android.util.Log.i("HomeCarProjection", "SDK activity created");
+        stage("SDK activity created");
+        try {
         root = new LinearLayout(HomeCarProjectionActivity.this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(0xff0b1422);
@@ -53,20 +60,25 @@ public final class HomeCarProjectionActivity extends CarActivity {
         status.setPadding(20,20,20,20);
         root.addView(status);
         setContentView(root);
+        stage("Projection content attached");
         gate = HomeCarIntegration.resolve(HomeCarProjectionActivity.this, config -> {
             if (disposed) return;
-            if (config == null) { status.setText("Connect to Home Assistant in the phone app. Projection requires an authenticated HTTPS server without app lock."); return; }
+            if (config == null) { stage("Configuration unavailable"); status.setText("Connect to Home Assistant in the phone app. Projection requires an authenticated HTTPS server without app lock."); return; }
             try {
                 origin = origin(config.getUrl());
                 script = config.getScript();
-                android.util.Log.i("HomeCarProjection", "Creating dashboard WebView");
+                stage("Creating dashboard WebView");
                 createWeb(config);
             } catch (Exception error) {
-                android.util.Log.e("HomeCarProjection", "Dashboard initialization failed: " + error.getClass().getSimpleName());
+                stage("Dashboard initialization failed: " + error.getClass().getSimpleName());
                 status.setVisibility(android.view.View.VISIBLE);
                 status.setText("Dashboard initialization failed. Open the phone settings.");
             }
         });
+        } catch (RuntimeException error) {
+            stage("Projection startup failed: " + error.getClass().getSimpleName());
+            if (status != null) { status.setVisibility(android.view.View.VISIBLE); status.setText("Projection startup failed. See phone diagnostics."); }
+        }
     }
 
     private String origin(String url) {
@@ -83,16 +95,19 @@ public final class HomeCarProjectionActivity extends CarActivity {
     @SuppressLint("SetJavaScriptEnabled")
     private void createWeb(HomeCarIntegration.ProjectionConfig config) {
         String url = config.getUrl();
-        if (!allowed(url)) return;
+        if (!allowed(url)) throw new IllegalStateException("Invalid projection origin");
         int theme = config.getDark() ? android.R.style.Theme_Material_NoActionBar :
                 android.R.style.Theme_Material_Light_NoActionBar;
         ContextThemeWrapper themed = new ContextThemeWrapper(HomeCarProjectionActivity.this, theme);
         root.setBackgroundColor(config.getDark() ? 0xff121212 : Color.WHITE);
         status.setTextColor(config.getDark() ? Color.WHITE : Color.BLACK);
+        stage("Constructing WebView");
         web = new WebView(themed);
+        stage("WebView constructed");
         web.setBackgroundColor(config.getDark() ? 0xff121212 : Color.WHITE);
         authBridge = new ProjectionAuthBridge(getApplicationContext(), config, origin);
         if (!authBridge.attach(web)) throw new IllegalStateException("Secure auth bridge unavailable");
+        stage("Secure bridge attached");
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
         web.getSettings().setAllowFileAccess(false);
@@ -111,6 +126,7 @@ public final class HomeCarProjectionActivity extends CarActivity {
             }
             @Override public void onPageFinished(WebView v, String u) {
                 if (!allowed(u) || disposed) return;
+                stage("Dashboard page finished");
                 int page = generation;
                 v.evaluateJavascript("(() => {if(location.origin !== new URL("+JSONObject.quote(origin)+").origin) return false; "+
                         script+"\nif(window.homeCarController) window.homeCarController.setWheelEnabled(false,false);"+
@@ -121,12 +137,12 @@ public final class HomeCarProjectionActivity extends CarActivity {
                 v.requestFocus();
             }
             @Override public void onReceivedError(WebView v, WebResourceRequest req, WebResourceError err) {
-                if (req.isForMainFrame()) { ready=false; status.setVisibility(android.view.View.VISIBLE); status.setText("Connection failed. Check the phone settings."); }
+                if (req.isForMainFrame()) { stage("Dashboard load error: " + err.getErrorCode()); ready=false; status.setVisibility(android.view.View.VISIBLE); status.setText("Connection failed. Check the phone settings."); }
             }
         });
         root.addView(web,new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,0,1));
         web.loadUrl(Uri.parse(url).buildUpon().appendQueryParameter("external_auth", "1").build().toString());
-        android.util.Log.i("HomeCarProjection", "Dashboard navigation requested");
+        stage("Dashboard navigation requested");
     }
 
     private void dom(String method) {
@@ -180,6 +196,7 @@ public final class HomeCarProjectionActivity extends CarActivity {
         if (web!=null) web.onResume();
     }
     @Override public void onDestroy() {
+        stage("Projection destroyed");
         disposed=true;
         ready=false;
         if (gate!=null) gate.cancel(null);
