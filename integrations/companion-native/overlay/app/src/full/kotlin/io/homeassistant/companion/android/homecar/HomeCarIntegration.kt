@@ -52,6 +52,15 @@ object HomeCarIntegration {
             !raw.contains('?') && !raw.contains('#') && raw.none { it.isWhitespace() || it.isISOControl() }
 
     @JvmStatic
+    @Synchronized
+    fun recordProjectionStage(context: Context, stage: String) {
+        val p = prefs(context)
+        val line = "${System.currentTimeMillis()} $stage"
+        val previous = p.getString("startup_report", "").orEmpty()
+        p.edit().putString("startup_report", (previous + "\n" + line).trim().takeLast(6000)).commit()
+    }
+
+    @JvmStatic
     fun profile(context: Context): String = prefs(context).getString("profile", "LEGACY") ?: "LEGACY"
 
     @JvmStatic
@@ -63,11 +72,11 @@ object HomeCarIntegration {
         val result = withContext(Dispatchers.IO) {
             try {
                 val manager = servers(app)
-                val server = manager.getServer() ?: return@withContext null
-                if (!server.connection.isRegistered) return@withContext null
+                val server = manager.getServer() ?: run { recordProjectionStage(app, "No selected server"); return@withContext null }
+                if (!server.connection.isRegistered) { recordProjectionStage(app, "Server not registered"); return@withContext null }
                 val auth = manager.authenticationRepository(server.id)
                 // Do not silently bypass Companion's biometric/app lock.
-                if (auth.isLockEnabledRaw() || auth.getSessionState() != SessionState.CONNECTED) return@withContext null
+                if (auth.isLockEnabledRaw() || auth.getSessionState() != SessionState.CONNECTED) { recordProjectionStage(app, "Session or lock policy rejected projection"); return@withContext null }
                 val p = prefs(app)
                 val saved = validatedUrl(p.getString("url", "").orEmpty())
                 val active = validatedUrl(manager.connectionStateProvider(server.id).getExternalUrl()?.toString().orEmpty())
@@ -80,7 +89,8 @@ object HomeCarIntegration {
                             .clearQuery().fragment(null).build().toString()
                     }
                 } else saved
-                if (target == null || !server.connection.isFrontendUrl(target)) return@withContext null
+                if (target == null || !server.connection.isFrontendUrl(target)) { recordProjectionStage(app, "No permitted HTTPS frontend URL"); return@withContext null }
+                recordProjectionStage(app, "HTTPS frontend resolved")
                 val script = app.resources.openRawResource(R.raw.homecar_controller).bufferedReader(Charsets.UTF_8).use { it.readText() }
                 val dark = when (dependencies(app).prefsRepository().getCurrentNightModeTheme()) {
                     NightModeTheme.DARK -> true
@@ -91,6 +101,7 @@ object HomeCarIntegration {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                recordProjectionStage(app, "Preparation failed: ${e.javaClass.simpleName}")
                 Timber.e("HomeCar projection preparation failed: %s", e.javaClass.simpleName)
                 null
             }
@@ -130,5 +141,19 @@ object HomeCarIntegration {
         }
         group.addPreference(controller)
         group.addPreference(dashboard)
+        group.addPreference(androidx.preference.Preference(context).apply {
+            key = "homecar_startup_report"
+            title = "HomeCar+ copy startup diagnostics"
+            summary = "Copies recent projection stages without URLs or tokens"
+            order = -98
+            isPersistent = false
+            setOnPreferenceClickListener {
+                val report = p.getString("startup_report", "").orEmpty().ifBlank { "No projection diagnostics recorded." }
+                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("HomeCar+ diagnostics", report))
+                android.widget.Toast.makeText(context, "Diagnostics copied", android.widget.Toast.LENGTH_SHORT).show()
+                true
+            }
+        })
     }
 }
