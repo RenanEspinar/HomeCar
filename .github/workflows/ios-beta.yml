@@ -1,0 +1,46 @@
+name: HomeCar+ iOS Beta
+on:
+  push:
+    branches: [ios-beta]
+    paths: ['ios-beta/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  simulator:
+    if: github.ref == 'refs/heads/ios-beta'
+    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [Phone, Native, Lab]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode version
+        run: xcodebuild -version
+      - name: Build simulator
+        working-directory: ios-beta
+        run: |
+          set -o pipefail
+          xcodebuild -project HomeCarPlus.xcodeproj -scheme HomeCarPlus-${{ matrix.mode }} -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build/${{ matrix.mode }} CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_ENTITLEMENTS= build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-simulator-${{ matrix.mode }}
+          path: ios-beta/build/${{ matrix.mode }}/Build/Products/Debug-iphonesimulator/*.app
+  device:
+    if: github.ref == 'refs/heads/ios-beta'
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build unsigned iPhone app
+        working-directory: ios-beta
+        run: |
+          set -o pipefail
+          xcodebuild -project HomeCarPlus.xcodeproj -scheme HomeCarPlus-Phone -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/device CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_ENTITLEMENTS= build
+          mkdir -p Payload
+          cp -R build/device/Build/Products/Release-iphoneos/HomeCarPlus-Phone.app Payload/
+          zip -qr HomeCarPlus-iOS-v0.1.0-beta-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HomeCarPlus-iOS-unsigned
+          path: ios-beta/HomeCarPlus-iOS-v0.1.0-beta-unsigned.ipa
