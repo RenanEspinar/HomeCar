@@ -51,13 +51,22 @@ object HomeCarIntegration {
         raw.startsWith("/") && !raw.startsWith("//") && !raw.contains('\\') &&
             !raw.contains('?') && !raw.contains('#') && raw.none { it.isWhitespace() || it.isISOControl() }
 
+    private val diagnosticWriter = java.util.concurrent.Executors.newSingleThreadExecutor()
+
     @JvmStatic
-    @Synchronized
     fun recordProjectionStage(context: Context, stage: String) {
-        val p = prefs(context)
+        val app = context.applicationContext
         val line = "${System.currentTimeMillis()} $stage"
-        val previous = p.getString("startup_report", "").orEmpty()
-        p.edit().putString("startup_report", (previous + "\n" + line).trim().takeLast(6000)).commit()
+        // Projection callbacks run on the host main thread; never perform blocking disk I/O there.
+        diagnosticWriter.execute {
+            try {
+                val p = prefs(app)
+                val previous = p.getString("startup_report", "").orEmpty()
+                p.edit().putString("startup_report", (previous + "\n" + line).trim().takeLast(6000)).commit()
+            } catch (e: RuntimeException) {
+                Timber.w("HomeCar diagnostics unavailable: %s", e.javaClass.simpleName)
+            }
+        }
     }
 
     @JvmStatic

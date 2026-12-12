@@ -2,7 +2,7 @@ name: HomeCar Companion experimental CI
 
 on:
   push:
-    branches: [feature/companion-integration]
+    branches: [release/homecar-plus-beta3]
   workflow_dispatch:
 
 permissions:
@@ -14,11 +14,11 @@ concurrency:
 
 jobs:
   native:
-    if: github.ref == 'refs/heads/feature/companion-integration'
+    if: github.ref == 'refs/heads/release/homecar-plus-beta3'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
-      VERSION_CODE: '285'
+      VERSION_CODE: '286'
     steps:
       - name: Checkout isolated development branch
         uses: actions/checkout@v4
@@ -55,7 +55,7 @@ jobs:
         working-directory: ${{ runner.temp }}/homecar-native
         run: |
           chmod +x gradlew
-          env -u CI ./gradlew :app:assembleFullDebug :app:testFullDebugUnitTest --tests 'me.aap.fermata.addon.web.input.HomeCarInputTest' --no-daemon --stacktrace
+          env -u CI ./gradlew :app:assembleFullDebug :app:testFullDebugUnitTest -PnoLeakCanary=true --tests 'me.aap.fermata.addon.web.input.HomeCarInputTest' --no-daemon --stacktrace
 
       - name: Verify APK package and signature
         shell: bash
@@ -67,20 +67,23 @@ jobs:
           BT="$ANDROID_HOME/build-tools/37.0.0"
           "$BT/apksigner" verify --verbose --print-certs "$APK"
           "$BT/aapt2" dump badging "$APK" > apk-badging.txt
-          grep -F "name='com.renanespinar.homecar.companion.debug' versionCode='285'" apk-badging.txt
+          grep -F "name='com.renanespinar.homecar.companion.debug' versionCode='286'" apk-badging.txt
           "$BT/aapt2" dump xmltree "$APK" --file AndroidManifest.xml > apk-manifest.txt
           grep -F "me.aap.fermata.addon.web.input.HomeCarProjectionService" apk-manifest.txt
           if grep -F "vehicle.HaCarAppService" apk-manifest.txt; then exit 1; fi
           grep -F "android:intentMatchingFlags" apk-manifest.txt
           grep -F "application-label:'HomeCar+'" apk-badging.txt
+          if grep -iE "leakcanary|leak_canary" apk-manifest.txt; then
+            echo "LeakCanary components must not be present in the distributed APK"; exit 1
+          fi
           mkdir -p dist
-          cp "$APK" dist/HomeCar-Plus-2.0.0-beta.2.apk
+          cp "$APK" dist/HomeCar-Plus-2.0.0-beta.3.apk
           (cd dist && sha256sum *.apk > SHA256SUMS.txt)
 
       - name: Upload experimental artifact only (never publish a release)
         uses: actions/upload-artifact@v4
         with:
-          name: HomeCar-Plus-beta2-debug
+          name: HomeCar-Plus-beta3-debug
           path: ${{ runner.temp }}/homecar-native/dist/
           if-no-files-found: error
           retention-days: 7
@@ -93,30 +96,3 @@ jobs:
           path: ${{ runner.temp }}/homecar-native/app/build/test-results/testFullDebugUnitTest/
           if-no-files-found: ignore
 
-  release-draft:
-    # Owner requested a release; keep it private as a draft until the new binary,
-    # inherited SDK redistribution terms and signing have been reviewed.
-    needs: native
-    if: github.ref == 'refs/heads/feature/companion-integration'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@v4
-        with:
-          name: HomeCar-Plus-beta2-debug
-          path: dist
-      - name: Prepare HomeCar+ beta release draft
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          tag=v2.0.0-beta.2
-          if gh release view "$tag" >/dev/null 2>&1; then
-            echo "Release already exists; refusing to overwrite."
-            exit 1
-          fi
-          gh release create "$tag" dist/HomeCar-Plus-2.0.0-beta.2.apk dist/SHA256SUMS.txt --target "$GITHUB_SHA" --title "HomeCar+ 2.0.0-beta.2" --notes-file docs/companion/HOMECAR_PLUS_BETA.md --draft --prerelease --latest=false

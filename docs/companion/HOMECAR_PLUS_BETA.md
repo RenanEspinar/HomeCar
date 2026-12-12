@@ -1,25 +1,28 @@
-# HomeCar+ 2.0.0-beta.2 — public beta candidate
+# HomeCar+ 2.0.0-beta.3 — experimental stability candidate
 
-HomeCar+ brings Home Assistant Companion for Android and HomeCar's Android Auto dashboard together in a single, independent open-source app.
+Build 286. Based on Beta 2 (build 285) and the existing projection startup investigation for issue #22. This is a candidate, not a verified public release.
 
-## What's new
+## Changes
 
-- Corrected HomeCar+ artwork: blue house, three white connected nodes and front-facing car. The same vector geometry is used in the phone and car launcher and native splash. Beta 1's alternative icon is superseded.
-- Native Companion full-flavor Android foundation: device registration, sensors, location/zone tracking, widgets, Assist and mobile app services. These upstream capabilities are included, but not all have been validated in this fork.
-- One login on the phone; Android Auto reuses the registered server's authenticated session.
-- Default Home Assistant dashboard opens automatically; optional custom dashboard path.
-- Light/dark theme preference from Companion or Android.
-- Touchscreen and experimental BMW iDrive / Mercedes-Benz COMAND controller profiles.
-- Persistent WebSocket notification delivery; independent Firebase push infrastructure is not configured in this build.
+- Added bounded, local startup-stage diagnostics, including configuration, WebView creation and secure bridge initialization. In phone settings, select **HomeCar+ copy startup diagnostics** after reproducing the issue while parked. No server URL or token is included. Storage is serialized off the projection main thread; diagnostic errors must not interrupt projection.
+- Display a status message when dashboard initialization fails instead of silently leaving the user at a black screen, where the projection host permits it. SDK-level startup failures before the activity is created may still close the app.
+- Removed LeakCanary from the distributed debug build using the pinned upstream `noLeakCanary` setting. CI also checks the merged APK manifest.
+- Keep the existing HTTPS origin restrictions, Companion app-lock policy and authenticated server/session checks. No weakening of TLS or host validation.
 
-## Validation and installation
+## Installation and issue #23
 
-Alpha 10 was reported working by the maintainer in Android Auto Desktop Head Unit, including shared login, dark theme and default dashboard routing. Beta branding and the new binary require a smoke test. Controller behavior, background sensors, notification delivery, performance and real head-unit compatibility need further testing.
+Use the existing [Android Auto installation guide](../INSTALACION_ANDROID_AUTO.md), including KingInstaller with Shizuku where appropriate and Android Auto developer settings / Unknown sources. This may help with launcher discovery; it is not a confirmed fix and does not guarantee that a particular host will accept the app. There is no manual registration command. Keep RC4 available as a separate fallback. Use only while parked.
 
-This is a debug-signed experimental beta, not a replacement for stable HomeCar 1.0 RC4. The package is com.renanespinar.homecar.companion.debug (build 285). Different CI signing certificates may require uninstalling a previous experimental installation, which erases its local data. RC4 and the official Companion app use different package identities. Configure your registered HTTPS Home Assistant server on the phone. App lock prevents projection in this build.
+Package: `com.renanespinar.homecar.companion.debug`. If the debug signing certificate differs from the existing installation, Android may reject an in-place update; uninstalling deletes local app data and requires onboarding again.
 
-For parked use and testing only. No guarantee of Android Auto availability, certification, or compatibility. Do not use distracting controls while driving.
+## Validation gate (not yet completed)
 
-## Attribution and distribution
+- CI must pass pinned source preparation, assembly, auth bootstrap tests, controller unit tests, APK package/version/signature and manifest checks.
+- Parked Android Auto DHU and real head-unit tests: cold and warm starts; wired and wireless; Nabu Casa HTTPS and direct HTTPS; repeated disconnect/reconnect; no app lock bypass; default dashboard and custom path; no unintended controller action.
+- Issue #22: ask the reporting user to repeat the Beta 2 reproduction and share the startup diagnostics, with wired vs wireless results. Keep open until confirmed.
+- Issue #23: confirm installation method, launcher visibility and successful projection on the reported Android 14 de-Googled device. Keep open until confirmed.
+- Verify APK signing continuity, upstream notices, inherited projection SDK redistribution terms and safety before publishing a public release.
 
-Independent fork, not an official Home Assistant or Google product. Home Assistant and associated marks belong to their respective owners. Based on Fermata (GPL-3.0) and Home Assistant Android (Apache-2.0), pinned at e70fb31369d33a165907bb90a4541f75d0c0318b. Source and build instructions are in this repository's feature/companion-integration branch. Review the inherited projection SDK redistribution terms, retained notices, branding and signing before publishing the APK. Do not claim feature parity or certification.
+## Attribution
+
+Independent experimental fork of Fermata (GPL-3.0) and Home Assistant Android (Apache-2.0), pinned at e70fb31369d33a165907bb90a4541f75d0c0318b. Not an official Home Assistant or Google product. No certification or feature-parity claim.
