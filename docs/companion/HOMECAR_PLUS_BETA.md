@@ -1,8 +1,10 @@
-# HomeCar+ 2.0.0-beta.3 — experimental stability candidate
+# HomeCar+ 2.0.0-beta.4 — Smart Resume candidate
 
-Build 286. Based on Beta 2 (build 285) and the existing projection startup investigation for issue #22. This is a candidate, not a verified public release.
+Build 287. Based on the verified Beta 3 build 286. This is a candidate, not a verified public release.
 
 ## Changes
+
+- Smart Resume: for up to five minutes after the most recent dashboard checkpoint, restore a recently viewed Home Assistant dashboard path and best-effort scroll position. The snapshot is local, contains no query parameters, fragments, tokens, card contents or actions, and is bound to the currently authenticated server and configured start URL. The WebView is recreated when the host destroys projection; no foreground keep-alive service or extra wake lock is added. Expired or invalid snapshots fall back to the configured dashboard. Custom layouts may not restore scroll exactly.
 
 - Added bounded, local startup-stage diagnostics, including configuration, WebView creation and secure bridge initialization. In phone settings, select **HomeCar+ copy startup diagnostics** after reproducing the issue while parked. No server URL or token is included. Storage is serialized off the projection main thread; diagnostic errors must not interrupt projection.
 - Display a status message when dashboard initialization fails instead of silently leaving the user at a black screen, where the projection host permits it. SDK-level startup failures before the activity is created may still close the app.
@@ -16,6 +18,8 @@ Use the existing [Android Auto installation guide](../INSTALACION_ANDROID_AUTO.m
 Package: `com.renanespinar.homecar.companion.debug`. If the debug signing certificate differs from the existing installation, Android may reject an in-place update; uninstalling deletes local app data and requires onboarding again.
 
 ## Validation gate (not yet completed)
+
+- Smart Resume: parked tests with interruptions of 1 s, 30 s, 4 min, and more than 5 min; change server or dashboard setting, lock/logout, kill the process, and verify no actions replay. Check default and custom dashboards, scroll, and manual input during restoration.
 
 - CI must pass pinned source preparation, assembly, auth bootstrap tests, controller unit tests, APK package/version/signature and manifest checks.
 - Parked Android Auto DHU and real head-unit tests: cold and warm starts; wired and wireless; Nabu Casa HTTPS and direct HTTPS; repeated disconnect/reconnect; no app lock bypass; default dashboard and custom path; no unintended controller action.

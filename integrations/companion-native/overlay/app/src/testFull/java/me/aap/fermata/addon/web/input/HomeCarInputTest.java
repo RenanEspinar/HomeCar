@@ -52,6 +52,27 @@ final class HomeCarInputTest {
         assertFalse(t.step(1,19,100,200,true,0,false,500,Command.UP));
     }
 
+    @Test void resumeExpiresAndRejectsClockRollback() {
+        assertTrue(ResumePolicy.fresh(1000, 301000));
+        assertFalse(ResumePolicy.fresh(1000, 301001));
+        assertFalse(ResumePolicy.fresh(1000, 999));
+        assertFalse(ResumePolicy.fresh(0, 1));
+    }
+
+    @Test void resumeAcceptsOnlySimpleDashboardPaths() {
+        assertTrue(ResumePolicy.dashboardPath("/lovelace/garage"));
+        assertTrue(ResumePolicy.dashboardPath("/dashboard-car/0"));
+        assertFalse(ResumePolicy.dashboardPath("//evil.example/path"));
+        assertFalse(ResumePolicy.dashboardPath("/auth/token"));
+        assertFalse(ResumePolicy.dashboardPath("/api/service"));
+        assertFalse(ResumePolicy.dashboardPath("/lovelace/../config"));
+        assertFalse(ResumePolicy.dashboardPath("/lovelace/0?token=secret"));
+        assertFalse(ResumePolicy.dashboardPath("/lovelace/0#fragment"));
+        assertFalse(ResumePolicy.dashboardPath("/lovelace/%2F"));
+        assertEquals(0, ResumePolicy.clampScroll(-1));
+        assertEquals(1_000_000, ResumePolicy.clampScroll(Integer.MAX_VALUE));
+    }
+
     @Test void resetDropsOutstandingGesture() {
         PressTracker t = new PressTracker();
         t.stepProjected(1,23,100,false,0,false,500,Command.CONFIRM);

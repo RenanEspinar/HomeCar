@@ -24,6 +24,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import me.aap.fermata.addon.web.input.ResumePolicy
 
 object HomeCarIntegration {
     private const val PREFS = "homecar_native_projection"
@@ -31,7 +32,9 @@ object HomeCarIntegration {
     private fun dependencies(context: Context): Dependencies =
         EntryPointAccessors.fromApplication(context.applicationContext, Dependencies::class.java)
     internal fun servers(context: Context): ServerManager = dependencies(context).serverManager()
-    data class ProjectionConfig(val serverId: Int, val url: String, val script: String, val dark: Boolean)
+    data class ResumeSnapshot(val key: String, val path: String, val scroll: Int, val at: Long)
+    data class ProjectionConfig(val serverId: Int, val url: String, val script: String, val dark: Boolean,
+        val resumeKey: String, val resume: ResumeSnapshot?)
 
     @EntryPoint
     @InstallIn(SingletonComponent::class)
@@ -52,6 +55,31 @@ object HomeCarIntegration {
             !raw.contains('?') && !raw.contains('#') && raw.none { it.isWhitespace() || it.isISOControl() }
 
     private val diagnosticWriter = java.util.concurrent.Executors.newSingleThreadExecutor()
+    @Volatile private var lastResume: ResumeSnapshot? = null
+    private fun resumeKey(serverId: Int, target: String): String = java.security.MessageDigest.getInstance("SHA-256")
+        .digest("$serverId\n$target".toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it.toInt() and 0xff) }
+
+    private fun readResume(context: Context, key: String): ResumeSnapshot? {
+        val p = prefs(context)
+        val candidate = lastResume ?: ResumeSnapshot(p.getString("resume_key", "").orEmpty(),
+            p.getString("resume_path", "").orEmpty(), p.getInt("resume_scroll", 0), p.getLong("resume_at", 0))
+        return candidate.takeIf { it.key == key && ResumePolicy.fresh(it.at, System.currentTimeMillis()) &&
+            ResumePolicy.dashboardPath(it.path) }
+    }
+
+    @JvmStatic
+    fun saveResume(context: Context, key: String, path: String, scroll: Int) {
+        if (!ResumePolicy.dashboardPath(path)) return
+        val snapshot = ResumeSnapshot(key, path, ResumePolicy.clampScroll(scroll), System.currentTimeMillis())
+        lastResume = snapshot
+        val app = context.applicationContext
+        diagnosticWriter.execute {
+            try {
+                prefs(app).edit().putString("resume_key", snapshot.key).putString("resume_path", snapshot.path)
+                    .putInt("resume_scroll", snapshot.scroll).putLong("resume_at", snapshot.at).commit()
+            } catch (e: RuntimeException) { Timber.w("HomeCar resume storage unavailable: %s", e.javaClass.simpleName) }
+        }
+    }
 
     @JvmStatic
     fun recordProjectionStage(context: Context, stage: String) {
@@ -106,7 +134,8 @@ object HomeCarIntegration {
                     NightModeTheme.LIGHT -> false
                     else -> Resources.getSystem().configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
                 }
-                ProjectionConfig(server.id, target, script, dark)
+                val key = resumeKey(server.id, target)
+                ProjectionConfig(server.id, target, script, dark, key, readResume(app, key))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

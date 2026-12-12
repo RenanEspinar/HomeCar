@@ -5,6 +5,9 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.os.Handler;
+import android.os.Looper;
+import org.json.JSONTokener;
 import android.view.KeyEvent;
 import android.view.ViewGroup;
 import android.view.ViewConfiguration;
@@ -39,6 +42,37 @@ public final class HomeCarProjectionActivity extends CarActivity {
     private boolean disposed, ready;
     private int generation;
     private long lastBack = -1000;
+    private final Handler resumeHandler = new Handler(Looper.getMainLooper());
+    private String resumeKey, lastPath, restorePath;
+    private int lastScroll, restoreScroll;
+    private long lastSaved, restoreUntil;
+    private boolean paused, sampling;
+    private final Runnable sampleTask = this::sampleDashboard;
+    // Search only HA dashboard hosts; do not traverse arbitrary cards or record their data.
+    private static final String DASHBOARD_JS = """
+        const findDashboard = () => {
+          const roots = [document], seen = new Set();
+          while (roots.length && seen.size < 40) {
+            const r = roots.shift(); if (seen.has(r)) continue; seen.add(r);
+            const hui = r.querySelector("hui-root"); if (hui) return hui;
+            for (const e of r.querySelectorAll("home-assistant,home-assistant-main,partial-panel-resolver,ha-panel-lovelace,ha-drawer,ha-app-layout")) {
+              if (e.shadowRoot) roots.push(e.shadowRoot);
+            }
+          }
+          return null;
+        };
+        const findScroller = hui => {
+          const candidates = [document.scrollingElement];
+          if (hui.shadowRoot) {
+            for (const e of hui.shadowRoot.querySelectorAll("#view,#content,ha-app-layout,hui-view,hui-masonry-view,hui-sections-view,hui-panel-view")) {
+              candidates.push(e);
+              if (e.shadowRoot) candidates.push(...e.shadowRoot.querySelectorAll("#view,#content,#container,main"));
+            }
+          }
+          return candidates.filter(e=>e && e.clientHeight>0).sort((a,b)=>
+            (b.scrollTop>0)-(a.scrollTop>0) || (b.scrollHeight-b.clientHeight)-(a.scrollHeight-a.clientHeight))[0] || null;
+        };
+        """;
 
     private void stage(String value) {
         android.util.Log.i("HomeCarProjection", value);
@@ -96,6 +130,14 @@ public final class HomeCarProjectionActivity extends CarActivity {
     private void createWeb(HomeCarIntegration.ProjectionConfig config) {
         String url = config.getUrl();
         if (!allowed(url)) throw new IllegalStateException("Invalid projection origin");
+        resumeKey = config.getResumeKey();
+        HomeCarIntegration.ResumeSnapshot saved = config.getResume();
+        if (saved != null && ResumePolicy.dashboardPath(saved.getPath())) {
+            restorePath = saved.getPath();
+            restoreScroll = saved.getScroll();
+            url = Uri.parse(origin).buildUpon().encodedPath(restorePath).build().toString();
+            stage("Smart Resume: restoring recent dashboard");
+        }
         int theme = config.getDark() ? android.R.style.Theme_Material_NoActionBar :
                 android.R.style.Theme_Material_Light_NoActionBar;
         ContextThemeWrapper themed = new ContextThemeWrapper(HomeCarProjectionActivity.this, theme);
@@ -116,12 +158,14 @@ public final class HomeCarProjectionActivity extends CarActivity {
         web.getSettings().setMixedContentMode(android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         web.setFocusableInTouchMode(true);
         web.setOnKeyListener((v, code, event) -> route(event));
+        web.setOnTouchListener((v, event) -> { restorePath = null; return false; });
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 return r.isForMainFrame() && !allowed(r.getUrl().toString());
             }
             @Override public void onPageStarted(WebView v, String u, android.graphics.Bitmap icon) {
                 ready = false; generation++; tracker.reset();
+                lastPath = null;
                 if (!allowed(u)) { v.stopLoading(); status.setVisibility(android.view.View.VISIBLE); status.setText("External navigation blocked."); }
             }
             @Override public void onPageFinished(WebView v, String u) {
@@ -135,6 +179,8 @@ public final class HomeCarProjectionActivity extends CarActivity {
                 });
                 status.setVisibility(android.view.View.GONE);
                 v.requestFocus();
+                if (restorePath != null && restoreUntil == 0) restoreUntil = SystemClock.uptimeMillis() + 15_000;
+                scheduleSample(250);
             }
             @Override public void onReceivedError(WebView v, WebResourceRequest req, WebResourceError err) {
                 if (req.isForMainFrame()) { stage("Dashboard load error: " + err.getErrorCode()); ready=false; status.setVisibility(android.view.View.VISIBLE); status.setText("Connection failed. Check the phone settings."); }
@@ -145,6 +191,61 @@ public final class HomeCarProjectionActivity extends CarActivity {
         stage("Dashboard navigation requested");
     }
 
+    private void scheduleSample(long delay) {
+        resumeHandler.removeCallbacks(sampleTask);
+        if (!disposed && !paused && web != null) resumeHandler.postDelayed(sampleTask, delay);
+    }
+
+    private void persistSnapshot(boolean force) {
+        if (lastPath == null || resumeKey == null) return;
+        long now = SystemClock.uptimeMillis();
+        if (force || now - lastSaved >= 15_000) {
+            lastSaved = now;
+            HomeCarIntegration.saveResume(getApplicationContext(), resumeKey, lastPath, lastScroll);
+        }
+    }
+
+    private void sampleDashboard() {
+        if (disposed || paused || web == null) return;
+        if (sampling || !allowed(web.getUrl())) { scheduleSample(1000); return; }
+        if (restorePath != null && restoreUntil > 0 && SystemClock.uptimeMillis() > restoreUntil) restorePath = null;
+        final String pending = restoreUntil > 0 ? restorePath : null;
+        final int page = generation;
+        final String js = "(() => {if(location.origin !== new URL("+JSONObject.quote(origin)+").origin) return null;"
+                + DASHBOARD_JS + "const hui=findDashboard(); if(!hui) return null; "
+                + "const sc=findScroller(hui); const path=location.pathname; let restored=false;"
+                + (pending == null ? "" :
+                    "if(path==="+JSONObject.quote(pending)+" && ("+restoreScroll+"===0 || (sc && sc.scrollHeight-sc.clientHeight >= "+restoreScroll+"))) {"
+                    + "if(sc) sc.scrollTop="+restoreScroll+"; restored=true;}")
+                + "return JSON.stringify({path:path,y:sc?Math.round(sc.scrollTop):Math.round(window.scrollY),restored:restored});})()";
+        sampling = true;
+        web.evaluateJavascript(js, value -> {
+            sampling = false;
+            if (disposed || paused || page != generation) return;
+            try {
+                Object raw = new JSONTokener(value == null ? "null" : value).nextValue();
+                if (raw instanceof String) {
+                    JSONObject snapshot = new JSONObject((String) raw);
+                    String path = snapshot.optString("path");
+                    int y = ResumePolicy.clampScroll(snapshot.optInt("y"));
+                    if (ResumePolicy.dashboardPath(path)) {
+                        if (pending != null && pending.equals(restorePath) && snapshot.optBoolean("restored")) {
+                            restorePath = null;
+                            stage("Smart Resume: dashboard restored");
+                        }
+                        // Never overwrite saved scroll while waiting for the dashboard to render.
+                        if (restorePath == null) {
+                            boolean changed = !path.equals(lastPath) || y != lastScroll;
+                            lastPath = path; lastScroll = y;
+                            persistSnapshot(changed);
+                        }
+                    }
+                }
+            } catch (Exception ignored) { /* Optional snapshot must not break the dashboard. */ }
+            scheduleSample(restorePath != null ? 500 : 2000);
+        });
+    }
+
     private void dom(String method) {
         if (web == null || !ready || disposed || !allowed(web.getUrl())) return;
         web.evaluateJavascript("location.origin === new URL("+JSONObject.quote(origin)+").origin && "+
@@ -153,6 +254,7 @@ public final class HomeCarProjectionActivity extends CarActivity {
 
     private boolean route(KeyEvent event) {
         if (disposed || event.getAction() == KeyEvent.ACTION_MULTIPLE) return false;
+        if (event.getAction() == KeyEvent.ACTION_DOWN) restorePath = null;
         Command c = InputPolicy.key(HomeCarIntegration.profile(HomeCarProjectionActivity.this),event.getKeyCode(),event.isShiftPressed());
         if (c == Command.PASS) return false;
         boolean release = event.getAction() == KeyEvent.ACTION_UP;
@@ -187,17 +289,23 @@ public final class HomeCarProjectionActivity extends CarActivity {
     @Override public boolean onKeyUp(int code, KeyEvent event) { return route(event) || super.onKeyUp(code,event); }
     @Override public void onBackPressed() { back(); }
     @Override public void onPause() {
+        paused = true;
+        resumeHandler.removeCallbacks(sampleTask);
+        persistSnapshot(true);
         tracker.reset();
         if (web!=null) web.onPause();
         super.onPause();
     }
     @Override public void onResume() {
         super.onResume();
-        if (web!=null) web.onResume();
+        paused = false;
+        if (web!=null) { web.onResume(); scheduleSample(250); }
     }
     @Override public void onDestroy() {
         stage("Projection destroyed");
+        persistSnapshot(true);
         disposed=true;
+        resumeHandler.removeCallbacks(sampleTask);
         ready=false;
         if (gate!=null) gate.cancel(null);
         if (authBridge!=null) authBridge.close();
