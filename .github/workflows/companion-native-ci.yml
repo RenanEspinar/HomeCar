@@ -55,6 +55,9 @@ jobs:
         working-directory: ${{ runner.temp }}/homecar-native
         run: |
           chmod +x gradlew
+          # Update only the removed LeakCanary group's lock state in the generated checkout.
+          # Then repeat with normal dependency locking; do not disable locking globally.
+          env -u CI ./gradlew :app:assembleFullDebug :app:testFullDebugUnitTest -PnoLeakCanary=true --tests 'me.aap.fermata.addon.web.input.HomeCarInputTest' --no-daemon --stacktrace --update-locks 'com.squareup.leakcanary:*'
           env -u CI ./gradlew :app:assembleFullDebug :app:testFullDebugUnitTest -PnoLeakCanary=true --tests 'me.aap.fermata.addon.web.input.HomeCarInputTest' --no-daemon --stacktrace
 
       - name: Verify APK package and signature
