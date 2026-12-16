@@ -49,30 +49,29 @@ public final class HomeCarProjectionActivity extends CarActivity {
     private boolean paused, sampling;
     private final Runnable sampleTask = this::sampleDashboard;
     // Search only HA dashboard hosts; do not traverse arbitrary cards or record their data.
-    private static final String DASHBOARD_JS = """
-        const findDashboard = () => {
-          const roots = [document], seen = new Set();
-          while (roots.length && seen.size < 40) {
-            const r = roots.shift(); if (seen.has(r)) continue; seen.add(r);
-            const hui = r.querySelector("hui-root"); if (hui) return hui;
-            for (const e of r.querySelectorAll("home-assistant,home-assistant-main,partial-panel-resolver,ha-panel-lovelace,ha-drawer,ha-app-layout")) {
-              if (e.shadowRoot) roots.push(e.shadowRoot);
-            }
-          }
-          return null;
-        };
-        const findScroller = hui => {
-          const candidates = [document.scrollingElement];
-          if (hui.shadowRoot) {
-            for (const e of hui.shadowRoot.querySelectorAll("#view,#content,ha-app-layout,hui-view,hui-masonry-view,hui-sections-view,hui-panel-view")) {
-              candidates.push(e);
-              if (e.shadowRoot) candidates.push(...e.shadowRoot.querySelectorAll("#view,#content,#container,main"));
-            }
-          }
-          return candidates.filter(e=>e && e.clientHeight>0).sort((a,b)=>
-            (b.scrollTop>0)-(a.scrollTop>0) || (b.scrollHeight-b.clientHeight)-(a.scrollHeight-a.clientHeight))[0] || null;
-        };
-        """;
+    private static final String DASHBOARD_JS =
+            "const findDashboard = () => {\n" +
+            "  const roots = [document], seen = new Set();\n" +
+            "  while (roots.length && seen.size < 40) {\n" +
+            "    const r = roots.shift(); if (seen.has(r)) continue; seen.add(r);\n" +
+            "    const hui = r.querySelector(\"hui-root\"); if (hui) return hui;\n" +
+            "    for (const e of r.querySelectorAll(\"home-assistant,home-assistant-main,partial-panel-resolver,ha-panel-lovelace,ha-drawer,ha-app-layout\")) {\n" +
+            "      if (e.shadowRoot) roots.push(e.shadowRoot);\n" +
+            "    }\n" +
+            "  }\n" +
+            "  return null;\n" +
+            "};\n" +
+            "const findScroller = hui => {\n" +
+            "  const candidates = [document.scrollingElement];\n" +
+            "  if (hui.shadowRoot) {\n" +
+            "    for (const e of hui.shadowRoot.querySelectorAll(\"#view,#content,ha-app-layout,hui-view,hui-masonry-view,hui-sections-view,hui-panel-view\")) {\n" +
+            "      candidates.push(e);\n" +
+            "      if (e.shadowRoot) candidates.push(...e.shadowRoot.querySelectorAll(\"#view,#content,#container,main\"));\n" +
+            "    }\n" +
+            "  }\n" +
+            "  return candidates.filter(e=>e && e.clientHeight>0).sort((a,b)=>\n" +
+            "    (b.scrollTop>0)-(a.scrollTop>0) || (b.scrollHeight-b.clientHeight)-(a.scrollHeight-a.clientHeight))[0] || null;\n" +
+            "};\n";
 
     private void stage(String value) {
         android.util.Log.i("HomeCarProjection", value);
@@ -221,7 +220,8 @@ public final class HomeCarProjectionActivity extends CarActivity {
         sampling = true;
         web.evaluateJavascript(js, value -> {
             sampling = false;
-            if (disposed || paused || page != generation) return;
+            if (disposed || paused) return;
+            if (page != generation) { scheduleSample(250); return; }
             try {
                 Object raw = new JSONTokener(value == null ? "null" : value).nextValue();
                 if (raw instanceof String) {
