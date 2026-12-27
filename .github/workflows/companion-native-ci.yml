@@ -83,10 +83,10 @@ jobs:
           cp "$APK" dist/HomeCar-Plus-2.0.0-beta.4.apk
           (cd dist && sha256sum *.apk > SHA256SUMS.txt)
 
-      - name: Upload experimental artifact only (never publish a release)
+      - name: Internal build only - incompatible with installed releases
         uses: actions/upload-artifact@v4
         with:
-          name: HomeCar-Plus-beta4-debug
+          name: HomeCar-Plus-beta4-internal-only
           path: ${{ runner.temp }}/homecar-native/dist/
           if-no-files-found: error
           retention-days: 7
@@ -99,3 +99,45 @@ jobs:
           path: ${{ runner.temp }}/homecar-native/app/build/test-results/testFullDebugUnitTest/
           if-no-files-found: ignore
 
+
+  update:
+    needs: native
+    if: github.ref == 'refs/heads/release/homecar-plus-beta4'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: HomeCar-Plus-beta4-internal-only
+          path: incoming
+      - name: Sign and require the original public beta 2 certificate
+        shell: bash
+        env:
+          STORE_B64: ${{ secrets.HOMECAR_KEYSTORE_BASE64 }}
+          STORE_PASS: ${{ secrets.HOMECAR_STORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.HOMECAR_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.HOMECAR_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          umask 077
+          : "${STORE_B64:?Missing original keystore}" "${STORE_PASS:?}" "${KEY_PASS:?}" "${KEY_ALIAS:?}"
+          ks=$(mktemp "$RUNNER_TEMP/homecar.XXXXXXXX")
+          trap 'rm -f "$ks"' EXIT
+          printf '%s' "$STORE_B64" | base64 --decode > "$ks"
+          unset STORE_B64
+          bt=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          mkdir signed
+          file=HomeCar-Plus-2.0.0-beta.4.apk
+          "$bt/apksigner" sign --ks "$ks" --ks-key-alias "$KEY_ALIAS" --ks-pass env:STORE_PASS --key-pass env:KEY_PASS --v4-signing-enabled false --out "signed/$file" "incoming/$file"
+          unset STORE_PASS KEY_PASS
+          "$bt/apksigner" verify --print-certs "signed/$file" > cert.txt
+          expected=2e4b2a0f47a6c077a91da968813a428ea0f128ba5261cac3afec70ba630d0a25
+          actual=$(awk '/^Signer #[0-9]+ certificate SHA-256 digest:/ {print $NF}' cert.txt)
+          [[ "$actual" == "$expected" ]] || { echo "Certificate mismatch with beta 2"; exit 1; }
+          "$bt/aapt2" dump badging "signed/$file" > package.txt
+          grep -F "package: name='com.renanespinar.homecar.companion.debug' versionCode='287'" package.txt
+          (cd signed && sha256sum *.apk > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HomeCar-Plus-beta4-update-from-beta2
+          path: signed/
+          if-no-files-found: error
