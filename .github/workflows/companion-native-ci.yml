@@ -129,8 +129,24 @@ jobs:
           unset STORE_PASS
           "$bt/apksigner" verify --print-certs "signed/$file" > cert.txt
           expected=687b963e2b25d182fbe1c65011805e21b53b99ca812b1bdcb2b4ca8b2899c45a
-          actual=$(awk '/^Signer #[0-9]+ certificate SHA-256 digest:/ {print $NF}' cert.txt)
-          [[ "$actual" == "$expected" ]] || { echo "Certificate mismatch with permanent HomeCar+ key"; exit 1; }
+          cat > VerifyHomeCar.java <<'JAVA'
+          import com.android.apksig.ApkVerifier;
+          import java.io.File;
+          import java.security.MessageDigest;
+          import java.util.HexFormat;
+          class VerifyHomeCar {
+            public static void main(String[] args) throws Exception {
+              var result = new ApkVerifier.Builder(new File(args[0])).build().verify();
+              if (!result.isVerified() || result.getSignerCertificates().size() != 1)
+                throw new SecurityException("Expected one verified APK signer");
+              var der = result.getSignerCertificates().get(0).getEncoded();
+              var hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(der));
+              System.out.println("HomeCar+ certificate SHA-256: " + hash);
+              if (!hash.equals(args[1])) throw new SecurityException("Unexpected HomeCar+ certificate");
+            }
+          }
+          JAVA
+          java -cp "$bt/lib/apksigner.jar" VerifyHomeCar.java "signed/$file" "$expected"
           "$bt/aapt2" dump badging "signed/$file" > package.txt
           grep -F "package: name='com.renanespinar.homecar.companion.debug' versionCode='287'" package.txt
           (cd signed && sha256sum *.apk > SHA256SUMS.txt)
