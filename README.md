@@ -1,3 +1,10 @@
+> [!WARNING]
+> **HomeCar & HomeCar+ · Official downloads / Descargas oficiales**
+>
+> Install only the Android `.apk` files from [RenanEspinar/HomeCar Releases](https://github.com/RenanEspinar/HomeCar/releases). We do not publish Windows installers. If a site asks you to run `HomeCar.exe` or an installer inside a ZIP, stop. Do not enter your Home Assistant credentials there.
+>
+> Instala solo los archivos `.apk` para Android de [RenanEspinar/HomeCar Releases](https://github.com/RenanEspinar/HomeCar/releases). No publicamos instaladores para Windows. Si una página te pide ejecutar `HomeCar.exe` o un instalador dentro de un ZIP, detente. No ingreses allí tus credenciales de Home Assistant.
+
 <div align="center">
 <img src="https://raw.githubusercontent.com/RenanEspinar/HomeCar/feature/companion-integration/docs/branding/homecar-plus.svg" width="110" alt="HomeCar+ logo">
 
@@ -5,7 +12,7 @@
 
 **Home Assistant Companion + HomeCar for Android Auto, in one app.**
 
-[Download HomeCar+ 2.0 Beta 2](https://github.com/RenanEspinar/HomeCar/releases/tag/v2.0.0-beta.2) · [Release notes](https://github.com/RenanEspinar/HomeCar/blob/feature/companion-integration/docs/companion/HOMECAR_PLUS_BETA.md) · [Development branch](https://github.com/RenanEspinar/HomeCar/tree/feature/companion-integration) · [GitHub Releases](https://github.com/RenanEspinar/HomeCar/releases)
+[Download HomeCar+ 2.0 Beta 2](https://github.com/RenanEspinar/HomeCar/releases/tag/V2.0.0) · [Release notes](https://github.com/RenanEspinar/HomeCar/blob/feature/companion-integration/docs/companion/HOMECAR_PLUS_BETA.md) · [Development branch](https://github.com/RenanEspinar/HomeCar/tree/feature/companion-integration) · [GitHub Releases](https://github.com/RenanEspinar/HomeCar/releases)
 </div>
 
 HomeCar+ 2.0 is an independent open-source fork integrating the native full-flavor Android Companion codebase with HomeCar's dashboard projection. Alpha 10 has demonstrated automatic sign-in, default dashboard routing and dark mode in the Desktop Head Unit. HomeCar+ 2.0 Beta 2 (build 285) is now available as a public experimental pre-release; not all Companion features, physical vehicle controls or notification delivery have been validated. Independent Firebase push, persistent signing and verification of inherited projection SDK redistribution rights remain pending. It is not an official Home Assistant product. The 1.x releases remain available separately.

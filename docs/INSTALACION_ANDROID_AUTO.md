@@ -1,5 +1,12 @@
 # Installing HomeCar on Android Auto / Instalación en Android Auto
 
+> [!WARNING]
+> **HomeCar & HomeCar+ · Official downloads / Descargas oficiales**
+>
+> Install only the Android `.apk` files from [RenanEspinar/HomeCar Releases](https://github.com/RenanEspinar/HomeCar/releases). We do not publish Windows installers. If a site asks you to run `HomeCar.exe` or an installer inside a ZIP, stop. Do not enter your Home Assistant credentials there.
+>
+> Instala solo los archivos `.apk` para Android de [RenanEspinar/HomeCar Releases](https://github.com/RenanEspinar/HomeCar/releases). No publicamos instaladores para Windows. Si una página te pide ejecutar `HomeCar.exe` o un instalador dentro de un ZIP, detente. No ingreses allí tus credenciales de Home Assistant.
+
 [![Donate with Binance Pay](https://img.shields.io/badge/Donate-Binance%20Pay-F3BA2F?style=for-the-badge&logo=binance&logoColor=black)](https://github.com/RenanEspinar/HomeCar/blob/main/DONATE.md)
 
 > **RC2 is a pre-release, not an officially approved Android Auto application.** Installer origin tricks may help on some devices but do not remove all Android Auto validation restrictions. Avoid rooting a primary phone solely for this app.
