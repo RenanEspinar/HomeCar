@@ -1,5 +1,6 @@
 package me.aap.fermata.addon.web.input;
 
+import io.homeassistant.companion.android.util.compose.webview.HomeCarTimers;
 import android.annotation.SuppressLint;
 import android.graphics.Color;
 import android.net.Uri;
@@ -46,7 +47,17 @@ public final class HomeCarProjectionActivity extends CarActivity {
     private String resumeKey, lastPath, restorePath;
     private int lastScroll, restoreScroll;
     private long lastSaved, restoreUntil;
-    private boolean paused, sampling;
+    private boolean paused, sampling, timersRegistered;
+
+    // The car can receive its WebView asynchronously, before or after onResume.
+    private void syncTimers() {
+        if (web == null) return;
+        boolean active = !disposed && !paused;
+        if (active == timersRegistered) return;
+        if (active) HomeCarTimers.start(web);
+        else HomeCarTimers.stop(web);
+        timersRegistered = active;
+    }
     private final Runnable sampleTask = this::sampleDashboard;
     // Search only HA dashboard hosts; do not traverse arbitrary cards or record their data.
     private static final String DASHBOARD_JS =
@@ -186,6 +197,7 @@ public final class HomeCarProjectionActivity extends CarActivity {
             }
         });
         root.addView(web,new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,0,1));
+        syncTimers();
         web.loadUrl(Uri.parse(url).buildUpon().appendQueryParameter("external_auth", "1").build().toString());
         stage("Dashboard navigation requested");
     }
@@ -294,17 +306,20 @@ public final class HomeCarProjectionActivity extends CarActivity {
         persistSnapshot(true);
         tracker.reset();
         if (web!=null) web.onPause();
+        syncTimers();
         super.onPause();
     }
     @Override public void onResume() {
         super.onResume();
         paused = false;
+        syncTimers();
         if (web!=null) { web.onResume(); scheduleSample(250); }
     }
     @Override public void onDestroy() {
         stage("Projection destroyed");
         persistSnapshot(true);
         disposed=true;
+        syncTimers();
         resumeHandler.removeCallbacks(sampleTask);
         ready=false;
         if (gate!=null) gate.cancel(null);
